@@ -8,11 +8,14 @@ the images written here are the model's own input tensors, encoded back to PNG.
 import html
 from pathlib import Path
 
-import tensorflow as tf
+import numpy as np
+from PIL import Image
+from torch.utils.data import DataLoader
 
 from ..data.shuffled_view import ShuffledView
 from ..model.architecture_options import ArchitectureOptions
-from ..model.construct_tf_dataset import construct_tf_dataset
+from ..model.augmentation import ZeusAugmentation
+from ..model.batches import Collate, ImageDataset, TrainingBatches
 from ..model.token_map import TokenMap
 from ..model.training_options import TrainingOptions
 
@@ -41,14 +44,31 @@ def visualize_training_data(
     :param output_folder_path: Written to, and created if missing.
     :param sample_count: Stop after this many samples.
     """
-    train_tf_dataset = construct_tf_dataset(
-        shuffled_view=shuffled_train_dataset,
+    samples = list(shuffled_train_dataset.iter_shuffled_samples())
+    dataset = ImageDataset(
+        images=[sample.image for sample in samples],
+        targets=[token_map.lmx_to_indices(sample.lmx) for sample in samples],
         architecture_options=architecture_options,
-        token_map=token_map,
-        training_or_inference_options=training_options,
+        transformations=[],
+        max_image_width=training_options.max_image_width,
+        augmentation=(
+            ZeusAugmentation(
+                training_options.augmentations,
+                keep_width=architecture_options.encoder == "musvit",
+            )
+            if training_options.augmentations
+            else None
+        ),
+    )
+    loader = DataLoader(
+        dataset,
+        batch_sampler=TrainingBatches(
+            len(dataset), training_options.batch_size, training_options.seed
+        ),
+        collate_fn=Collate(token_map, training_options.max_training_length),
     )
 
-    print("There are", len(train_tf_dataset), "batches in the dataset")
+    print("There are", len(loader), "batches in the dataset")
 
     output_folder_path.mkdir(parents=True, exist_ok=True)
     images_folder_path = output_folder_path / "images"
@@ -58,17 +78,19 @@ def visualize_training_data(
     document = f"<html><body><h1>{html.escape(shuffled_train_dataset.dataset.name)}</h1>"
     sample_index = 0
 
-    for batch_index, (batch_images, batch_annotations) in enumerate(train_tf_dataset):
-        assert batch_images.shape[0] == batch_annotations.shape[0]
+    for batch_index, batch in enumerate(loader):
+        assert batch.targets is not None
         document += f"<h2>Batch {batch_index}</h2>"
 
-        for i in range(batch_images.shape[0]):
-            png_bytes = tf.image.encode_png(
-                tf.cast(batch_images[i].to_tensor() * 255, tf.uint8)
-            ).numpy()
-            (images_folder_path / f"{sample_index}.png").write_bytes(png_bytes)
+        for i in range(batch.images.shape[0]):
+            # Cut back to the image's own width, without the batch padding.
+            image = batch.images[i, :, :, : int(batch.widths[i])]
+            pixels = (image * 255).round().byte().permute(1, 2, 0).numpy()
+            Image.fromarray(np.squeeze(pixels, axis=2) if pixels.shape[2] == 1 else pixels).save(
+                images_folder_path / f"{sample_index}.png"
+            )
 
-            lmx = token_map.indices_to_lmx(batch_annotations[i].numpy())
+            lmx = token_map.indices_to_lmx(batch.targets[i].tolist())
 
             document += "<div>"
             document += f'<img src="images/{sample_index}.png">'

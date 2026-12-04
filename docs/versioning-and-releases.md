@@ -75,7 +75,7 @@ pip install 'zeus @ git+https://github.com/OmniOMR/zeus.git@v1.0.0'
 
 To follow development rather than a release, put a branch name or a commit SHA where the tag goes. Because each commit builds a distinct version, a plain `pip install` of a newer commit replaces what is there — no `--force-reinstall` needed.
 
-Zeus requires **python 3.10** and will refuse to install on anything else; see [the README](../README.md#usage) for why, and [the Musibot integration](musibot-model.md#deployment-two-virtual-environments) for what that means when deploying.
+Zeus requires **python 3.11** or newer, Zeus 1 required python 3.10; see [the Musibot integration](musibot-model.md#deployment-two-virtual-environments) for what that means when deploying.
 
 
 ## Cutting a release

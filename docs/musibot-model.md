@@ -116,16 +116,16 @@ A model that dies fails its work and reports nothing useful, so `zeus musibot` r
 
 ## Deployment: two virtual environments
 
-Zeus needs **python 3.10** — TensorFlow 2.12 has no wheels for anything newer — while a Musibot worker head depends on `musibot-core` and needs **python 3.11 or newer**. The two cannot share an environment even in principle, which is precisely the case the [worker IPC](https://github.com/OmniOMR/musibot/blob/main/docs/worker-ipc.md) boundary exists for. Nothing crosses it but bytes.
+Zeus and a Musibot worker head both run on **python 3.11 or newer**, but they still get an environment each. The worker head runs the model as a subprocess across the [worker IPC](https://github.com/OmniOMR/musibot/blob/main/docs/worker-ipc.md) boundary whatever the environments, and nothing crosses it but bytes, so nothing is gained by sharing one; keeping PyTorch and its CUDA libraries out of the worker head's environment lets each side be upgraded on its own. Zeus 1 needed python 3.10, so for its snapshots the two environments are not a choice.
 
 So Zeus gets a venv of its own and the worker head is pointed at it by path:
 
 ```bash
-# Zeus, on python 3.10
-python3.10 -m venv /opt/zeus/.venv
-/opt/zeus/.venv/bin/pip install 'zeus @ git+https://github.com/OmniOMR/zeus.git@v1.0.0'
+# Zeus
+python3.11 -m venv /opt/zeus/.venv
+/opt/zeus/.venv/bin/pip install 'zeus @ git+https://github.com/OmniOMR/zeus.git@v2.0.0'
 
-# the worker head, on python 3.11+
+# the worker head
 python3.11 -m venv /opt/worker-head/.venv
 /opt/worker-head/.venv/bin/pip install \
   'musibot-core @ git+https://github.com/OmniOMR/musibot.git@core/v0.1.0#subdirectory=components/core' \
@@ -133,7 +133,7 @@ python3.11 -m venv /opt/worker-head/.venv
 
 # and the head runs Zeus across the boundary
 /opt/worker-head/.venv/bin/musibot-worker-head \
-    --model-command "/opt/zeus/.venv/bin/zeus musibot --model-snapshot /opt/zeus/models/solo26.model --quiet-tf" \
+    --model-command "/opt/zeus/.venv/bin/zeus musibot --model-snapshot /opt/zeus/models/solo26.model" \
     --rabbit-host rabbit.internal \
     --s3-endpoint-url http://minio.internal:9000
 ```

@@ -43,7 +43,7 @@ The second command writes `out/evaluation/predictions.html` beside the predictio
 
 Each sample shows its image, its symbol error rate, the gold LMX and the predicted LMX. **Samples are ordered by error, best first**, and that ordering is the value of the page: scrolling it walks from what the model reads perfectly to what defeats it, with the median error in the middle. A single average error rate says a model is imperfect; this says how.
 
-It needs no model and no TensorFlow — the predictions have already been made — so it runs in about a second even on a large dataset.
+It needs no model and no PyTorch — the predictions have already been made — so it runs in about a second even on a large dataset.
 
 The dataset must be the one that was evaluated. The nth prediction is matched to the nth sample by position, and a length mismatch is the only sign of the wrong dataset that anything can detect:
 

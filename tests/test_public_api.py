@@ -6,7 +6,6 @@ These tests are that check.
 """
 
 import importlib.util
-import os
 import subprocess
 import sys
 
@@ -15,7 +14,7 @@ import pytest
 import zeus
 
 # Everything except `Zeus` itself, which is the one export that pulls in
-# TensorFlow. It is covered by its own test below, in a subprocess.
+# torch. It is covered by its own test below, in a subprocess.
 LIGHTWEIGHT_EXPORTS = [name for name in zeus.__all__ if name != "Zeus"]
 
 
@@ -45,10 +44,10 @@ def test_the_exports_are_discoverable() -> None:
     assert set(zeus.__all__) <= set(dir(zeus))
 
 
-def test_importing_the_package_does_not_import_tensorflow() -> None:
+def test_importing_the_package_does_not_import_torch() -> None:
     """The whole point of the lazy exports.
 
-    Run in a subprocess because TensorFlow may already be in this process's
+    Run in a subprocess because torch may already be in this process's
     `sys.modules`, put there by some other test, which would make the check
     pass or fail for reasons unrelated to what it is testing.
     """
@@ -56,8 +55,7 @@ def test_importing_the_package_does_not_import_tensorflow() -> None:
         [
             sys.executable,
             "-c",
-            "import sys, zeus; "
-            "assert 'tensorflow' not in sys.modules, 'importing zeus imported tensorflow'",
+            "import sys, zeus; assert 'torch' not in sys.modules, 'importing zeus imported torch'",
         ],
         capture_output=True,
         text=True,
@@ -70,7 +68,7 @@ def test_the_model_is_reachable_from_the_package_root() -> None:
     """`from zeus import Zeus` — the import this whole module exists for.
 
     In a subprocess, and slow, because resolving this name is what imports
-    TensorFlow; keeping it out of process keeps that cost out of every other
+    torch and transformers; keeping it out of process keeps that cost out of every other
     test in the suite.
     """
     result = subprocess.run(
@@ -81,10 +79,6 @@ def test_the_model_is_reachable_from_the_package_root() -> None:
         ],
         capture_output=True,
         text=True,
-        # Inherited rather than replaced, so the subprocess finds the same
-        # installation this process is running out of; only TensorFlow's
-        # startup banner is silenced.
-        env={**os.environ, "TF_CPP_MIN_LOG_LEVEL": "2"},
     )
 
     assert result.returncode == 0, result.stderr

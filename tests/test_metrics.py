@@ -1,6 +1,6 @@
 """Tests for the evaluation metrics.
 
-Pure functions of token strings, so no model, no TensorFlow, and no dataset.
+Pure functions of token strings, so no model, no torch, and no dataset.
 """
 
 import pytest

@@ -65,6 +65,11 @@ class _Unpickler(pickle.Unpickler):
 
     Redirecting the old path here keeps those files readable. Nothing writes
     the old path any more, so this table only ever shrinks.
+
+    Pickles written by copies of these modules embedded in other packages —
+    the MuSViT comparison harness carried one as
+    `musvit_zeus_comparison.zeus.data.zeus_dataset` — name the same two
+    classes under a foreign path, and are redirected the same way.
     """
 
     MOVED_MODULES = {
@@ -72,7 +77,11 @@ class _Unpickler(pickle.Unpickler):
         "zeus.data.ZeusDataset": "zeus.data.zeus_dataset",
     }
 
+    DATASET_CLASSES = ("ZeusDataset", "ZeusDatasetSample")
+
     def find_class(self, module: str, name: str) -> Any:
+        if name in self.DATASET_CLASSES and module.endswith("data.zeus_dataset"):
+            module = "zeus.data.zeus_dataset"
         return super().find_class(self.MOVED_MODULES.get(module, module), name)
 
 

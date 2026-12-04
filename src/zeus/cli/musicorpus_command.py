@@ -33,6 +33,14 @@ def define_parser(parser: argparse.ArgumentParser):
         help="Take all grandstaves as samples",
     )
     parser.add_argument(
+        "--splits",
+        type=Path,
+        default=None,
+        help="Splits file to use instead of the dataset's 'splits.json', e.g. "
+        + "'UFAL.OmniOMR/splits.writer-independent.json' or a file anywhere else. "
+        + "Each splits file makes a separate dataset, so convert into a separate --output.",
+    )
+    parser.add_argument(
         "--force",
         default=False,
         action="store_true",
@@ -59,6 +67,7 @@ def execute(parser: argparse.ArgumentParser, args: argparse.Namespace):
     take_staves = bool(args.take_staves)
     take_grandstaves = bool(args.take_grandstaves)
     force = bool(args.force)
+    splits_path: Path | None = Path(args.splits) if args.splits is not None else None
     re_crop = bool(args.re_crop)
     normalize_image_height = (
         None if args.normalize_image_height is None else int(args.normalize_image_height)
@@ -87,6 +96,10 @@ def execute(parser: argparse.ArgumentParser, args: argparse.Namespace):
         print("Image height normalization is not yet implemented.")
         sys.exit(6)
 
+    if splits_path is not None and not splits_path.is_file():
+        print("There is no splits file at", splits_path)
+        sys.exit(2)
+
     if output_path.exists():
         if force:
             shutil.rmtree(output_path)
@@ -101,4 +114,5 @@ def execute(parser: argparse.ArgumentParser, args: argparse.Namespace):
         take_grandstaves=take_grandstaves,
         re_crop=re_crop,
         normalize_image_height=normalize_image_height,
+        splits_path=splits_path,
     )

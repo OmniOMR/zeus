@@ -24,3 +24,7 @@ class InferenceOptions:
     Defaults to 1500px, which is wider than most OmniOMR and olimpic samples
     when height-normalized.
     """
+
+    bf16: bool = False
+    """Run the `musvit` backbone in bfloat16 autocast: much faster and lighter
+    on Ampere and newer GPUs, slightly less precise."""

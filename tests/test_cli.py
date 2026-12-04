@@ -1,13 +1,15 @@
 """Tests for the command registry and the CLI's naming conventions.
 
 Building the parser imports every command module, and none of them imports
-TensorFlow at module level, so this whole file runs in milliseconds. That is
-itself worth protecting: a stray top-level `import tensorflow` in a command
-module would put five seconds in front of `zeus --help`.
+torch at module level, so this whole file runs in milliseconds. That is itself
+worth protecting: a stray top-level `import torch` in a command module would
+put seconds in front of `zeus --help`.
 """
 
 import argparse
 import re
+import subprocess
+import sys
 
 import pytest
 
@@ -68,3 +70,20 @@ def test_running_without_a_command_asks_for_one() -> None:
     args = parser.parse_args([])
 
     assert args.command is None
+
+
+def test_building_the_parser_does_not_import_torch() -> None:
+    """What keeps `zeus --help` instant. In a subprocess, because another test
+    may already have put torch in this process's `sys.modules`."""
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import sys; from zeus.cli.run import build_parser; build_parser(); "
+            "assert 'torch' not in sys.modules, 'building the parser imported torch'",
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, result.stderr

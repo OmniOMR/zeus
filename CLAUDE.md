@@ -7,12 +7,12 @@ Zeus is also deployed as a *Model* inside [Musibot](https://github.com/OmniOMR/m
 
 ## Python version
 
-This package requires **python 3.10** and cannot run on anything newer, because TensorFlow 2.12 has no wheels for 3.11+. That constraint is load-bearing rather than incidental: it is why a Musibot *Worker Head* (which needs 3.11+) has to run Zeus in a virtual environment of its own, across a process boundary.
+This package requires **python 3.11** or newer and runs on PyTorch. Zeus 1 (up to `v1.1.0`) was a TensorFlow model pinned to python 3.10; Zeus 2 cannot load its snapshots and refuses them with a message saying to downgrade, see `model/zeus1_snapshot.py`. A Musibot *Worker Head* still runs Zeus in a virtual environment of its own, across a process boundary.
 
 
 ## Toolchain
 
-The development environment is `.venv`, created with python 3.10 and installed with `.venv/bin/pip install -e '.[dev]'`. Everything runs out of it:
+The development environment is `.venv`, created with python 3.11 or newer and installed with `.venv/bin/pip install -e '.[dev]'`. Everything runs out of it:
 
 ```bash
 .venv/bin/python -m pytest
@@ -21,9 +21,9 @@ The development environment is `.venv`, created with python 3.10 and installed w
 .venv/bin/python -m mypy
 ```
 
-mypy is deliberately **not** `strict` here, unlike the Musibot components. TensorFlow and h5py ship no type information and this codebase descends from research code, so strict mode would report hundreds of errors that say nothing about correctness. The configuration in `pyproject.toml` is the contract; tighten it as annotations arrive rather than adding `# type: ignore`.
+mypy is deliberately **not** `strict` here, unlike the Musibot components. This codebase descends from research code, and transformers and OpenCV are only partly typed, so strict mode would report hundreds of errors that say nothing about correctness. The configuration in `pyproject.toml` is the contract; tighten it as annotations arrive rather than adding `# type: ignore`.
 
-Tests must not import TensorFlow unless they genuinely exercise it — the suite is expected to run in well under a second, which is what makes it worth running.
+Tests must not import torch unless they genuinely exercise it, and those that run a network use tiny ones on the CPU — the suite is expected to run in about ten seconds, which is what makes it worth running. `import zeus` and building the CLI parser must not import torch; tests guard both.
 
 
 ## Markdown conventions

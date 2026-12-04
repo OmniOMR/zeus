@@ -23,7 +23,20 @@ authors = [
   { name="Jiří Mayer", email="mayer@ufal.mff.cuni.cz" },
 ]
 dependencies = [
-    "tensorflow~=2.12.0",
+    "torch>=2.2",
+    "numpy",
+    # Headless, because Zeus never opens a window: the GUI build drags in Qt
+    # and X11 libraries a server or a container does not have. OpenCV decodes
+    # and rescales the CNN encoder's images, exactly as the MuSViT comparison
+    # harness did, so that the checkpoints `zeus import` brings over see the
+    # same pixels they were trained on.
+    "opencv-python-headless",
+    "pillow",
+    # The MuSViT backbone is a Hugging Face ViTModel.
+    "transformers>=4.40",
+    # `torch.utils.tensorboard` writes the training curves, and needs this
+    # package for its event file format. It does not need TensorFlow.
+    "tensorboard",
     "pyyaml",
     "tqdm",
     "linearized-musicxml @ git+https://github.com/OMR-Research/lmx.git@87fca1c38bda83bc032596ab00af28412f92941d",
@@ -31,10 +44,9 @@ dependencies = [
 ]
 description = "Image-to-sequence model Optical Music Recognition"
 readme = "README.md"
-# Pinned to 3.10 rather than left open-ended, because TensorFlow 2.12 has no
-# wheels for 3.11 or newer. `~=3.10` used to be written here, which permits
-# 3.11 and 3.12 and so promised an installation that cannot work.
-requires-python = ">=3.10,<3.11"
+# 3.11 is the floor shared with the Musibot components; Zeus 1.x was pinned to
+# 3.10 by TensorFlow 2.12, which 2.0 no longer depends on.
+requires-python = ">=3.11"
 classifiers = [
     "Programming Language :: Python :: 3",
     "Natural Language :: English",
@@ -86,14 +98,14 @@ select = [
 ]
 
 # Deliberately not `strict = true`, which is what the Musibot components run.
-# TensorFlow 2.12 and h5py ship no type information, and this codebase descends
-# from research code written without annotations, so strict mode would report
+# This codebase descends from research code written without annotations, and
+# torch and transformers are typed loosely enough that strict mode would report
 # hundreds of errors that say nothing about correctness. These settings catch
 # real mistakes inside the functions we have; the screws can be tightened as
 # annotations arrive.
 [tool.mypy]
 files = ["src/zeus", "tests"]
 mypy_path = "src"
-python_version = "3.10"
+python_version = "3.11"
 ignore_missing_imports = true
 check_untyped_defs = true

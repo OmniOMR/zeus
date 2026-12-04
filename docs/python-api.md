@@ -1,8 +1,8 @@
 # Python API
 
-Zeus is a python package as well as a command line tool. If your project runs on python 3.10, you can drive the model directly instead of shelling out to the CLI — the CLI is a thin layer over exactly these calls.
+Zeus is a python package as well as a command line tool. If your project runs on python 3.11 or newer, you can drive the model directly instead of shelling out to the CLI — the CLI is a thin layer over exactly these calls.
 
-If your project cannot be on python 3.10, use [the CLI](using-the-cli.md) instead. The constraint is TensorFlow 2.12, which has no wheels for anything newer, and it is not one Zeus can lift on its own.
+If your project cannot share an environment with Zeus and PyTorch, use [the CLI](using-the-cli.md) instead.
 
 
 ## The public surface
@@ -16,7 +16,7 @@ from zeus import Zeus, InferenceOptions, TrainingOptions, ZeusDataset
 | Name | What it is |
 | --- | --- |
 | `Zeus` | The model: weights and architecture. Loaded from a snapshot or created fresh, then trained, evaluated or run for inference. |
-| `ArchitectureOptions` | The sizes, dimensions and layer counts that define one architecture, such as `grand24` or `solo26`. |
+| `ArchitectureOptions` | The encoder, sizes, dimensions and layer counts that define one architecture, such as `grand24`, `solo26` or `musvit26`. |
 | `ModelOptions` | What a trained model reads, as opposed to how it computes — today, which [page subdivisions](model-snapshots.md#architecture-options-versus-model-options) it accepts. |
 | `TrainingOptions` | What a training run does: epochs, batch size, learning rate, augmentations. |
 | `InferenceOptions` | What an inference run does: batch size, image transformations, length and width limits. |
@@ -33,11 +33,11 @@ These names are the API. The module paths beneath them (`zeus.model.zeus`, `zeus
 `import zeus` imports nothing at all. Each name above is resolved the first time it is touched, through a module-level `__getattr__`:
 
 ```py
-import zeus  # instant — no TensorFlow
-from zeus import Zeus  # this is what imports TensorFlow, and it takes seconds
+import zeus  # instant — no PyTorch
+from zeus import Zeus  # this is what imports PyTorch, and it takes seconds
 ```
 
-That is worth knowing in two situations. If you are measuring startup, the cost lands at first *use*, not at the import statement. And if you are writing something that only wants a dataclass — reading `InferenceOptions` defaults, say — you never pay for TensorFlow at all, because nothing in the options, the token map or the dataset classes needs it.
+That is worth knowing in two situations. If you are measuring startup, the cost lands at first *use*, not at the import statement. And if you are writing something that only wants a dataclass — reading `InferenceOptions` defaults, say — you never pay for PyTorch at all, because nothing in the options, the token map or the dataset classes needs it.
 
 Type checkers and editors see the real definitions, so `from zeus import Zeus` type-checks and autocompletes normally.
 
@@ -54,7 +54,7 @@ from zeus import Zeus
 model = Zeus.load(Path("models/zeus-olimpic-1.0-2024-02-12.model"))
 ```
 
-`Zeus.load` reads the architecture options, the model options and the token map out of the folder, builds the model, runs one dummy inference to materialize the decoder's weights, and only then loads the weights file. Snapshots from 2024 are detected and loaded correctly too.
+`Zeus.load` reads the architecture options, the model options and the token map out of the folder, builds the model, and loads the weights file into it. The model goes to the first GPU if there is one; `Zeus.load(path, device="cpu")` puts it elsewhere. A snapshot of Zeus 1 raises `Zeus1SnapshotError`, whose message says to use Zeus 1 for it, see [Model snapshots](model-snapshots.md#snapshots-of-zeus-1).
 
 Storing works the same way round:
 
@@ -194,5 +194,7 @@ Every path — training, evaluation and prediction — normalizes images through
 
 Two properties of it are worth knowing, because they shape what the model sees:
 
-- **The height is exact.** Images are scaled to `architecture_options.height` — 96 for `solo26`, 192 for `grand24` — and never to anything else. The encoder declares that height statically.
+- **The height is exact.** Images are scaled to `architecture_options.height` — 96 for `solo26`, 192 for `grand24` — and never to anything else. The encoder is sized for that height.
 - **The width is capped, by squashing.** Past `InferenceOptions.max_image_width` (1500 by default) the image is compressed horizontally rather than scaled down as a whole. Aspect ratio, exact height and a bounded width cannot all three hold, and aspect ratio is the one to give up: vertical resolution is where pitch lives, while horizontal compression only crowds the notes together. Set `max_image_width=None` to lift the cap and let wide staves be as wide as they are.
+
+That is the `cnn` encoder. The `musvit` encoder reads a three-channel stave band of exactly the architecture's height *and* width, 96×1024 for `musvit26`, whatever the image's aspect ratio, so the width cap does not apply to it.

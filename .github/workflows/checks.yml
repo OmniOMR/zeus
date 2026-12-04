@@ -11,11 +11,6 @@ jobs:
   checks:
     runs-on: ubuntu-latest
 
-    env:
-      # TensorFlow's startup banner, three times per test session, drowns
-      # anything worth reading in the log.
-      TF_CPP_MIN_LOG_LEVEL: "2"
-
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,14 +23,16 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          # The floor and the ceiling both: TensorFlow 2.12 has no wheels for
-          # 3.11 or newer, which is why `requires-python` pins this.
-          python-version: "3.10"
+          # The floor `requires-python` promises, so that nothing newer
+          # slips in unnoticed.
+          python-version: "3.11"
           cache: pip
           cache-dependency-path: pyproject.toml
 
       - name: Install
-        run: pip install -e '.[dev]'
+        # torch from its CPU-only index: the default wheels carry the CUDA
+        # libraries, gigabytes that the tests, which run on the CPU, never use.
+        run: pip install --extra-index-url https://download.pytorch.org/whl/cpu -e '.[dev]'
 
       - name: Lint
         run: ruff check .
@@ -51,8 +48,8 @@ jobs:
 
   # The package sits in src/ so that an import can only resolve to the
   # installed distribution — which is worth nothing unless something actually
-  # builds the distribution and looks inside it. Zeus ships two architecture
-  # YAMLs that are loaded relative to __file__, and a wheel that lost them
+  # builds the distribution and looks inside it. Zeus ships its architecture
+  # YAMLs, loaded relative to __file__, and a wheel that lost them
   # would pass every check above while failing for anyone installing it.
   wheel:
     runs-on: ubuntu-latest
@@ -64,7 +61,7 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.10"
+          python-version: "3.11"
 
       - name: Build a wheel
         run: |
@@ -84,6 +81,7 @@ jobs:
           required = [
               "zeus/model/architectures/grand24.yaml",
               "zeus/model/architectures/solo26.yaml",
+              "zeus/model/architectures/musvit26.yaml",
               "zeus/py.typed",
           ]
           missing = [name for name in required if name not in names]

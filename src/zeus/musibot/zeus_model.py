@@ -18,7 +18,7 @@ class Predictor(Protocol):
     """What this needs of a model, which `Zeus` satisfies.
 
     Named as a protocol rather than importing `Zeus` so that nothing in this
-    package imports TensorFlow: the loading happens in the command, and what
+    package imports torch: the loading happens in the command, and what
     arrives here is something that predicts.
     """
 

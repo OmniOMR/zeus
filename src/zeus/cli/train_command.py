@@ -1,5 +1,4 @@
 import argparse
-import os
 import sys
 from dataclasses import replace
 from datetime import datetime
@@ -8,11 +7,12 @@ from typing import Literal, cast
 
 from ..data.shuffled_view import ShuffledView
 from ..evaluation.metrics import ALL_METRICS, parse_metric_names
-from ..model.architecture_options import ArchitectureOptions
+from ..model.architecture_options import WELL_KNOWN_ARCHITECTURES, ArchitectureOptions
 from ..model.inference_options import InferenceOptions
 from ..model.model_options import KNOWN_SUBDIVISIONS, ModelOptions
 from ..model.token_map import TokenMap
 from ..model.training_options import TrainingOptions
+from .common import add_device_flag, add_quiet_tf_flag, load_snapshot_or_exit
 
 NAME = "train"
 
@@ -47,9 +47,11 @@ def define_parser(parser: argparse.ArgumentParser):
         "--architecture",
         default=None,
         type=str,
+        choices=list(WELL_KNOWN_ARCHITECTURES),
         help="When training a new model, this argument specifies its "
-        + "architecture. Use 'grand24' for the grand staff model from 2024 "
-        + "and 'solo26' for the solo-staff model from 2026.",
+        + "architecture. Use 'grand24' for the grand staff model from 2024, "
+        + "'solo26' for the solo-staff model from 2026, and 'musvit26' for "
+        + "the pre-trained MuSViT encoder in front of the Zeus decoder.",
     )
     parser.add_argument(
         "--train",
@@ -128,20 +130,65 @@ def define_parser(parser: argparse.ArgumentParser):
         + "for fixed --epochs and to 'none' with --early-stopping, "
         + "which permits no other",
     )
+    parser.add_argument(
+        "--label-smoothing",
+        default=0.0,
+        type=float,
+        help="Label smoothing of the training loss, e.g. 0.1. Defaults to none.",
+    )
+    parser.add_argument(
+        "--finetune-backbone-from",
+        default=None,
+        type=int,
+        metavar="EPOCH",
+        help="For the musvit encoder: train the pre-trained backbone from this "
+        + "(1-based) epoch on, frozen before it; 1 trains it from the start. "
+        + "Defaults to keeping it frozen throughout.",
+    )
+    parser.add_argument(
+        "--backbone-learning-rate",
+        default=1e-5,
+        type=float,
+        help="Learning rate of the unfrozen backbone at the peak of the "
+        + "schedule, which it follows scaled. Defaults to 1e-5.",
+    )
+    parser.add_argument(
+        "--backbone-warmup-epochs",
+        default=5.0,
+        type=float,
+        help="After unfreezing, the backbone learning rate rises linearly from 0 "
+        + "over this many epochs, fractions allowed. Defaults to 5; 0 disables it.",
+    )
+    parser.add_argument(
+        "--bf16",
+        default=False,
+        action="store_true",
+        help="Run the musvit backbone in bfloat16 autocast: much faster and "
+        + "lighter on Ampere and newer GPUs, slightly less precise.",
+    )
+    parser.add_argument(
+        "--hf-token",
+        default=None,
+        type=str,
+        help="Hugging Face token for downloading the gated MuSViT backbone of a "
+        + "new musvit model. Defaults to the HF_TOKEN environment variable.",
+    )
     parser.add_argument("--seed", type=int, default=42, help="RNG seed")
+    parser.add_argument(
+        "--workers",
+        default=2,
+        type=int,
+        help="Processes decoding and augmenting training images ahead of the "
+        + "model, defaults to 2; 0 does it in the training process.",
+    )
     parser.add_argument(
         "--threads",
         default=0,
         type=int,
         help="Maximum number of threads to use, 0 meaning " + "automatic setting (default)",
     )
-    parser.add_argument(
-        "--quiet-tf",
-        default=False,
-        action="store_true",
-        help="Set Tensorflow logging to level 2 "
-        + "(hides debugging messages, reports only errors)",
-    )
+    add_device_flag(parser)
+    add_quiet_tf_flag(parser)
 
 
 def resolve_lr_decay(
@@ -150,7 +197,7 @@ def resolve_lr_decay(
     """Checks that the flags describe one coherent training regime, and
     returns the learning rate decay that regime uses.
 
-    Runs before TensorFlow is imported, so a wrong combination of flags fails
+    Runs before torch is imported, so a wrong combination of flags fails
     at once rather than after several seconds. Exits through `parser.error`.
     """
     # The parser restricts this to the same two values the Literal names, so
@@ -179,12 +226,11 @@ def resolve_lr_decay(
 def execute(parser: argparse.ArgumentParser, args: argparse.Namespace):
     lr_decay = resolve_lr_decay(parser, args)
 
-    # Report only TF errors
-    if args.quiet_tf:
-        os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
+    # deferred imports as they import torch which is slow
+    import random
 
-    # deffered imports as they import tensorflow which is slow
-    import tensorflow as tf
+    import numpy as np
+    import torch
 
     from ..data.zeus_dataset import ZeusDataset
     from ..model.zeus import Zeus
@@ -213,6 +259,7 @@ def execute(parser: argparse.ArgumentParser, args: argparse.Namespace):
     learning_rate = float(args.learning_rate)
     seed = int(args.seed)
     threads = int(args.threads)
+    device: str | None = args.device
     try:
         metrics = parse_metric_names(args.metrics) if args.metrics else None
     except ValueError as error:
@@ -249,9 +296,11 @@ def execute(parser: argparse.ArgumentParser, args: argparse.Namespace):
     run_stamp = started_at.strftime("%Y-%m-%d-%H%M%S")
 
     # Set the random seed and the number of threads.
-    tf.keras.utils.set_random_seed(seed)
-    tf.config.threading.set_inter_op_parallelism_threads(threads)
-    tf.config.threading.set_intra_op_parallelism_threads(threads)
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    if threads > 0:
+        torch.set_num_threads(threads)
 
     # load training datasets
     print("Loading train datasets...")
@@ -298,9 +347,11 @@ def execute(parser: argparse.ArgumentParser, args: argparse.Namespace):
             architecture_options=architecture_options,
             token_map=TokenMap.create_from_dataset(train_dataset.samples),
             model_options=ModelOptions(input_subdivisions=input_subdivisions),
+            device=device,
+            hf_token=args.hf_token,
         )
     else:
-        zeus = Zeus.load(snapshot_path)
+        zeus = load_snapshot_or_exit(snapshot_path, device)
         # Fine-tuning inherits what the snapshot says it reads, unless the
         # run is deliberately changing it.
         if input_subdivisions is not None:
@@ -334,10 +385,17 @@ def execute(parser: argparse.ArgumentParser, args: argparse.Namespace):
             lr_decay=lr_decay,
             seed=seed,
             early_stopping_patience=stopping_patience,
+            label_smoothing=float(args.label_smoothing),
+            data_workers=int(args.workers),
+            backbone_finetuning_from=args.finetune_backbone_from,
+            backbone_learning_rate=float(args.backbone_learning_rate),
+            backbone_warmup_epochs=float(args.backbone_warmup_epochs),
+            bf16=bool(args.bf16),
         ),
         inference_options_for_evaluation=InferenceOptions(
             batch_size=batch_size,
             transformations=[],
+            bf16=bool(args.bf16),
         ),
         logdir_path=logdir_path,
         metrics=metrics,

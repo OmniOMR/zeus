@@ -1,16 +1,16 @@
 # Model snapshots
 
-Zeus model may be stored to file system, which is called a snapshot. A snapshot is represented by a folder with the `.model` suffix. One snapshot of the `grand24` model is just under 30MB of disk space.
+Zeus model may be stored to file system, which is called a snapshot. A snapshot is represented by a folder with the `.model` suffix. One snapshot of the `grand24` model is just under 30MB of disk space. A `musvit26` snapshot holds the whole MuSViT backbone too, and is an order of magnitude larger.
 
 The snapshot folder contains the following files:
 
 - `architecture_options.yaml` Architecture configuration values, see the `ArchitectureOptions` class (number of layers, dimensions, etc.).
 - `model_options.yaml` What the model reads and how it identifies itself, see the `ModelOptions` class and [the section below](#architecture-options-versus-model-options).
 - `token_map.txt` A map between string token names and token indices used in the model's embedding layer. Line number is the index and its content is the token name.
-- `weights.h5` weights of the tensorflow model.
+- `weights.pt` weights of the PyTorch model, a state dict. The MuSViT backbone's weights are named as transformers 4 names them, whichever version of transformers stored them, and renamed to the installed version's names when loaded.
 - `LICENSE` optional license file, must be added manually when publishing a snapshot.
 
-There is also a legacy representation from 2024, however the loading function will detect it and load appropriately.
+Snapshots of Zeus 1 are not loadable by Zeus 2, see [below](#snapshots-of-zeus-1).
 
 A model can be stored like this:
 
@@ -31,7 +31,7 @@ zeus = Zeus.load(Path("models/my-model.model"))
 
 Two of those files hold settings, and which setting belongs in which is worth being precise about, because the answer is not "whichever seems related".
 
-**`architecture_options.yaml` defines the computation graph.** Every value in it — the image height, the CNN stages, the RNN dimensions, the timestep width — changes the shape of a tensor somewhere. Two models with equal architecture options have *identical* graphs, and that is the property the file exists to express: it is what lets `Zeus.load` rebuild the network before it has any weights to put in it. The named architectures, `grand24` and `solo26`, are presets of exactly these values.
+**`architecture_options.yaml` defines the computation graph.** Every value in it — the image height, the CNN stages, the RNN dimensions, the timestep width — changes the shape of a tensor somewhere. Two models with equal architecture options have *identical* graphs, and that is the property the file exists to express: it is what lets `Zeus.load` rebuild the network before it has any weights to put in it. The named architectures, `grand24`, `solo26` and `musvit26`, are presets of exactly these values. The one exception is `musvit_model`, which only records where a `musvit` backbone's weights came from; the backbone's shape is in `vit_config`, which is filled in when the pre-trained backbone is first downloaded.
 
 **`model_options.yaml` holds facts about the trained model that its graph cannot express.** They change nothing about the network and everything about how it may be used.
 
@@ -107,3 +107,32 @@ logs/solo26-omniomr-260730_143052/snapshots/e50.model
 That suffix is not decoration. `zeus train` stores a snapshot after every evaluated epoch, and picking the best one off the validation curve is the [documented workflow](training-zeus.md) — so every epoch of a run shares a start time, and without the suffix deploying `e40` and `e50` would announce the same identity and Musibot would merge them. The snapshots a run ends with get suffixes of their own in the same way: `final` after a fixed number of epochs, `ebest` after [early stopping](training-zeus.md#early-stopping).
 
 A fine-tuning run regenerates both from its own `--experiment` and start time rather than inheriting the parent's, for the same reason.
+
+
+## Snapshots of Zeus 1
+
+Zeus 1 was a TensorFlow model, and its snapshots hold Keras weights in `weights.h5` (or, from 2024, a `tags.txt` and an `options.json`), which nothing converts to Zeus 2. Loading one fails with a message saying so, and the CLI exits with status 2:
+
+```
+The model snapshot models/zeus-olimpic-1.0-2024-02-12.model was trained with Zeus 1 (TensorFlow), and Zeus 2 cannot load it. To use it, downgrade to Zeus 1, in a python 3.10 virtual environment of its own:
+    pip install 'zeus @ git+https://github.com/OmniOMR/zeus.git@v1.1.0'
+```
+
+Every snapshot [listed in the README](../README.md#existing-snapshots) is one.
+
+
+## Importing a MuSViT comparison checkpoint
+
+The MuSViT comparison harness, where the `musvit` encoder was developed, stores its checkpoints as single `.pt` files. `zeus import` turns one into a snapshot:
+
+```bash
+zeus import experiment_results/musvit_e2e_best.pt \
+    --output models/musvit26-dolores.model \
+    --input-subdivisions Staves
+```
+
+The checkpoint must store its configuration, which every version of the harness since Zeus 2 does. The architecture is read from it, and named after the pre-defined architecture it equals, or `imported-cnn` or `imported-musvit` when it equals none. `--name` and `--version` set the Musibot identity, which defaults to the output folder's name and to the checkpoint's modification time with its epoch.
+
+Zeus 2 supports a subset of what the harness can train, and refuses a checkpoint outside it with the reason: models of pre-extracted MuSViT features (`--model musvit`), the `canvas` input, the `raster` feature layout, staves that keep their aspect ratio (`--stave-width aspect`), and LoRA fine-tuning.
+
+The harness evaluated each checkpoint with its own generation length and image width limit, which `zeus import` prints; Zeus uses `InferenceOptions`, whose defaults are 700 tokens and 1500 pixels.

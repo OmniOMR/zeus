@@ -26,8 +26,7 @@ zeus train \
     --evaluation-each 10 \
     --batch-size 64 \
     --learning-rate 1e-3 \
-    --lr-decay cos \
-    --quiet-tf
+    --lr-decay cos
 ```
 
 > **Note:** Start with a lower batch size, say 8 and go up and see if you even have enough RAM or GPU memory to run at 64.
@@ -53,9 +52,39 @@ zeus train \
     --evaluation-each 1 \
     --batch-size 8 \
     --learning-rate 1e-4 \
-    --lr-decay none \
-    --quiet-tf
+    --lr-decay none
 ```
+
+
+## Training the `musvit` encoder
+
+The `musvit26` architecture puts the pre-trained [MuSViT](https://huggingface.co/PRAIG/musvit) backbone in front of the Zeus decoder, see [Model architecture](model-architecture.md#the-musvit-encoder). Its weights are gated on Hugging Face: accept the terms on the model page and give the token of that account in `--hf-token` or the `HF_TOKEN` environment variable. They are downloaded only when a new model is created; its snapshots hold them.
+
+This is the recipe of the MuSViT+Zeus experiments, which is not the default:
+
+```bash
+zeus train \
+    --experiment musvit26-omniomr \
+    --architecture musvit26 \
+    --input-subdivisions Staves \
+    --train datasets/omniomr/samples.train.pickle \
+    --dev datasets/omniomr/samples.dev.pickle \
+    --test datasets/omniomr/samples.test.pickle \
+    --augment "h:8,rotate:1,v:4" \
+    --epochs 300 \
+    --batch-size 32 \
+    --learning-rate 1e-3 \
+    --lr-decay cos \
+    --label-smoothing 0.1 \
+    --finetune-backbone-from 20 \
+    --backbone-learning-rate 1e-5 \
+    --backbone-warmup-epochs 5 \
+    --bf16
+```
+
+The backbone is frozen until the epoch given to `--finetune-backbone-from`, and frozen throughout without it. From that epoch it trains with its own learning rate, `--backbone-learning-rate`, which follows the same schedule as the rest of the model, scaled, and rises linearly from 0 over the first `--backbone-warmup-epochs` epochs. `--bf16` runs the backbone in bfloat16, which is much faster and lighter on Ampere and newer GPUs. The images are resized to stave bands of the architecture's size whatever their aspect ratio.
+
+Checkpoints of the MuSViT comparison harness, where this encoder was developed, become snapshots with [`zeus import`](model-snapshots.md#importing-a-musvit-comparison-checkpoint).
 
 
 ## Early stopping
@@ -74,8 +103,7 @@ zeus train \
     --evaluation-from 1 \
     --evaluation-each 5 \
     --batch-size 8 \
-    --learning-rate 1e-4 \
-    --quiet-tf
+    --learning-rate 1e-4
 ```
 
 The early stopping dataset is a validation dataset in spirit, but it is its own argument. It may be one of the `--dev` datasets, as above, or a different one. The two are also measured on different schedules: `--dev` datasets are evaluated only on the `--evaluation-from` and `--evaluation-each` ticks, with every metric in `--metrics`, while the early stopping dataset is measured after every single epoch, and always by SER alone.
@@ -99,7 +127,7 @@ A new model also needs `--input-subdivisions`, which says which [Musicorpus page
 
 Then you specify the training dataset(s) via one or many `--train` arguments. If many, then they are are concatenated and shuffled into one big training dataset. This may simulate fine-tuning with replay when the old training dataset is also included in the fine-tuning training process. Provide multiple values to a single `--train` option, not multiple `--train` options (that would cause only the last one to be loaded).
 
-The training data may be augmented using the `--augment` argument, which then defines a set of filters and their parameters. For each sample, each filter is randomly applied with 50:50 change and a value (e.g. rotation amount) is uniformly sampled from a range specified as an argument of the filter. See `construct_tf_dataset.py` for more details.
+The training data may be augmented using the `--augment` argument, which then defines a set of filters and their parameters. For each sample, each filter is randomly applied with 50:50 change and a value (e.g. rotation amount) is uniformly sampled from a range specified as an argument of the filter. See [Augmentations](augmentations.md) for the filters.
 
 For evaluation (continuous and terminal) specify the validation and evaluation datasets via `--dev` (validation) and `--test` (evaluation). Again, multiple values may be provided to have multiple validation/evaluation numbers. Validation runs on the evaluation ticks, controlled by `--evaluation-from` and `--evaluation-each` (delay start, then evaluate every N epochs), and again when training finishes. Evaluation on the `--test` datasets runs only when training finishes.
 
@@ -109,16 +137,20 @@ Which metrics the evaluations report is chosen with `--metrics`, a comma-separat
 
 Batch size is specified via `--batch-size`, use the highest that fits into GPU memory.
 
-Learning rate is specified via `--learning-rate`, which may have a cosine decay if `--lr-decay cos` is used, otherwise the learning rate is constant. The decay defaults to `cos` with `--epochs` and to `none` with `--early-stopping`, which permits no other.
+Learning rate is specified via `--learning-rate`, which may have a cosine decay if `--lr-decay cos` is used, otherwise the learning rate is constant. The cosine decay changes the rate once per epoch, down to 1% of the initial rate at the last epoch. Gradients are clipped to a norm of 1. The decay defaults to `cos` with `--epochs` and to `none` with `--early-stopping`, which permits no other.
 
-The `--quiet-tf` argument disabled Tensorflow warnings and verbose logs. You can set this flag when training regularly, however, if just starting the model for the first time on an unknown GPU, do NOT use this flag to see from the logs, whether Tensorflow actually uses the GPU provided or not.
+Training runs on the first GPU if there is one, and on the CPU otherwise; `--device` chooses another, such as `cuda:1`. The device is printed when training starts, which is how to check that the GPU is used. `--workers` sets how many processes decode and augment the training images ahead of the model, 2 by default.
+
+`--label-smoothing`, e.g. `0.1`, smooths the training loss, which is off by default. The options of the `musvit` encoder are described [below](#training-the-musvit-encoder).
+
+`--quiet-tf` is still accepted, so that old scripts keep working, and does nothing.
 
 
 ## Tips
 
 - Prefix the command with `time` to have the total runtime printed in the standard output.
 - Start with a lower batch size, say 8 and go up and see if you even have enough RAM or GPU memory to run at 64.
-- Remove `--quiet-tf` when testing a new GPU to see if it's acutally being used.
+- When testing a new GPU, check the device printed when training starts.
 - Training time is specified with epochs, however, the total training steps then depend on dataset size (and batch size if that's not fixed). When combining multiple datasets and comparing results, adjust epochs to match the training time.
 - When fine-tuning, lower learning rate and disable its decay.
 - When fine-tuning on a small dataset, prefer `--early-stopping` over guessing `--epochs`.

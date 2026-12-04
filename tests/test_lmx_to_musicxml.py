@@ -1,6 +1,6 @@
 """Tests for turning the model's LMX output into MusicXML.
 
-No model and no TensorFlow here: the conversion takes a token string, so it can
+No model and no torch here: the conversion takes a token string, so it can
 be tested with token strings.
 """
 

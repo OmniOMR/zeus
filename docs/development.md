@@ -2,7 +2,7 @@
 
 Clone this repo, create a venv, install the package into it and activate the venv to get the `zeus` CLI command.
 
-This code requires `Python 3.10.7`, because the old version of TensorFlow needs it.
+This code requires Python 3.11 or newer.
 
 ```bash
 # clone
@@ -10,7 +10,7 @@ git clone git@github.com:OmniOMR/zeus.git
 cd zeus
 
 # make venv
-python3.10 -m venv .venv
+python3 -m venv .venv
 
 # install itself
 .venv/bin/pip3 install -e .
@@ -33,14 +33,14 @@ Run these checks:
 .venv/bin/python -m mypy
 ```
 
-All four run in about fifteen seconds together, which is what makes running them a habit rather than a chore. Keep it that way: the test suite loads no weights and needs no GPU, and the two tests that deliberately import TensorFlow do it in a subprocess so the rest of the suite does not pay for it.
+All four run in about fifteen seconds together, which is what makes running them a habit rather than a chore. Keep it that way: the test suite loads no trained weights and needs no GPU, and the tests that run a network use ones tiny enough to take seconds on a CPU.
 
 
 ## Continuous integration
 
 [`.github/workflows/checks.yml`](../.github/workflows/checks.yml) runs exactly those four commands on every push to `main`, every pull request, and every `v*` tag — so what gets released is what was checked.
 
-A second job builds a wheel and looks inside it. That is not redundant with the tests: the package lives in `src/` precisely so that an import can only resolve to the installed distribution, and Zeus ships two architecture YAMLs loaded relative to `__file__`. A wheel that lost them would pass every other check and fail only for somebody installing from the git URL. See [Repository layout](repository-layout.md#why-src).
+A second job builds a wheel and looks inside it. That is not redundant with the tests: the package lives in `src/` precisely so that an import can only resolve to the installed distribution, and Zeus ships its architecture YAMLs loaded relative to `__file__`. A wheel that lost them would pass every other check and fail only for somebody installing from the git URL. See [Repository layout](repository-layout.md#why-src).
 
 One line in that workflow is load-bearing and easy to delete by accident:
 

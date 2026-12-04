@@ -1,7 +1,7 @@
 """Tests for the worker IPC transport.
 
 The loop is driven over in-memory streams instead of real pipes, so these need
-neither a worker head nor a subprocess nor a model — and no TensorFlow, so they
+neither a worker head nor a subprocess nor a model — and no torch, so they
 run in milliseconds.
 """
 

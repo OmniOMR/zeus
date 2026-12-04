@@ -9,15 +9,17 @@
 
 Zeus is a deep learning model for reading staves and grandstaves of music notation. This repository is structured as a python package that lets you train Zeus, save and load it from checkpoints and use it for inference.
 
+Zeus 2 runs on PyTorch and has two encoders in front of the same decoder: the convolutional one Zeus has always had, and the pre-trained [MuSViT](https://huggingface.co/PRAIG/musvit) vision transformer. See [Model architecture](docs/model-architecture.md).
+
 
 ## Usage
 
-You have two ways how to use Zeus for your project:
+Zeus needs Python 3.11 or newer. You have two ways how to use Zeus for your project:
 
-1. Use just the CLI - install Python 3.10, setup a venv and install this package into it
-2. Use the Python API - your project already runs Python 3.10, simply install this package
+1. Use just the CLI - setup a venv and install this package into it
+2. Use the Python API - install this package into your project's environment
 
-In other words, if you can't afford to have your project on Python 3.10, you must use Zeus via its CLI. Otherwise you can also use its [Python API](docs/python-api.md), whose whole surface is importable from the package root:
+The [Python API](docs/python-api.md) has its whole surface importable from the package root:
 
 ```py
 from zeus import Zeus, InferenceOptions
@@ -29,14 +31,14 @@ This is the command to install Zeus from this GitHub repository at the latest co
 pip install 'zeus @ git+https://github.com/OmniOMR/zeus.git@main'
 ```
 
-Replace `main` with a release tag such as `v1.0.0` to pin a version. Every commit builds as a distinct version, so a plain `pip install` of a newer commit replaces what is there — see [Versioning and releases](docs/versioning-and-releases.md).
+Replace `main` with a release tag such as `v2.0.0` to pin a version. Every commit builds as a distinct version, so a plain `pip install` of a newer commit replaces what is there — see [Versioning and releases](docs/versioning-and-releases.md).
 
 Learn more about [VCS support](https://pip.pypa.io/en/stable/topics/vcs-support/) of `pip`.
 
 
 ## Existing snapshots
 
-This is a list of known Zeus model snapshots available for download:
+This is a list of known Zeus model snapshots available for download. All of them were trained with Zeus 1, which used TensorFlow, and Zeus 2 cannot load them: use them with Zeus 1 (`v1.1.0`) on Python 3.10, see [Model snapshots](docs/model-snapshots.md#snapshots-of-zeus-1).
 
 - Latest solo-staff 2026 experiments ([code](https://github.com/Jirka-Mayer/ijdar/releases/tag/model-snapshots)) (CC BY-NC-SA license)
     - `[2026-08-03]` **`ayce-2026-08-03.model`** ([download](https://github.com/Jirka-Mayer/ijdar/releases/download/model-snapshots/ayce-2026-08-03.model.tar.gz), [url](https://github.com/Jirka-Mayer/ijdar/releases/tag/model-snapshots)) trained on Dolores, OLiMPiC, and OmniOMR
@@ -56,6 +58,7 @@ The package exposes the `zeus` CLI command, which should be used to work with th
 - `zeus` **`evaluate`** [`--help`](docs/using-the-cli.md#evaluating-a-snapshot-against-a-dataset): Performs symbol error rate evaluation on LMX against the given dataset split.
 - `zeus` **`predict`** [`--help`](docs/using-the-cli.md#transcribing-images): Reads music notation off staff images and writes MusicXML transcriptions.
 - `zeus` **`musibot`** [`--help`](docs/musibot-model.md): Runs Zeus as a [Musibot](https://github.com/OmniOMR/musibot) model, driven by a worker head over pipes.
+- `zeus` **`import`** [`--help`](docs/model-snapshots.md#importing-a-musvit-comparison-checkpoint): Turns a checkpoint of the MuSViT comparison harness into a Zeus snapshot.
 - `zeus` **`visualize-data`** [`--help`](docs/visualizing-data-and-predictions.md): Renders training data, as the model sees it, into a browsable HTML page.
 - `zeus` **`visualize-predictions`** [`--help`](docs/visualizing-data-and-predictions.md): Renders the output of `evaluate` beside its gold data, ordered by symbol error rate.
 - `zeus` **`pickle`** [`--help`](docs/zeus-dataset-format-and-pickling.md#pickling): Bundles one Zeus dataset split into a pickle file for faster loading on the compute cluster.

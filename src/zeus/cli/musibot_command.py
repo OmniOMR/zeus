@@ -3,6 +3,8 @@ import os
 import sys
 from pathlib import Path
 
+from .common import add_device_flag, add_quiet_tf_flag, load_snapshot_or_exit
+
 NAME = "musibot"
 
 DESCRIPTION = "Runs Zeus as a Musibot model, driven by a worker head over pipes"
@@ -32,21 +34,19 @@ def define_parser(parser: argparse.ArgumentParser):
         help="Write only transcription.musicxml, without the " + "transcription.lmx beside it",
     )
     parser.add_argument(
-        "--quiet-tf",
+        "--bf16",
         default=False,
         action="store_true",
-        help="Set Tensorflow logging to level 2 "
-        + "(hides debugging messages, reports only errors)",
+        help="Run the musvit backbone in bfloat16 autocast: much faster on "
+        + "Ampere and newer GPUs, slightly less precise.",
     )
+    add_device_flag(parser)
+    add_quiet_tf_flag(parser)
 
 
 def execute(parser: argparse.ArgumentParser, args: argparse.Namespace):
-    if args.quiet_tf:
-        os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
-
-    # deffered imports as they import tensorflow which is slow
+    # deferred imports as they import torch which is slow
     from ..model.inference_options import InferenceOptions
-    from ..model.zeus import Zeus
     from ..musibot.protocol import serve
     from ..musibot.zeus_model import ZeusMusibotModel
 
@@ -86,10 +86,10 @@ def execute(parser: argparse.ArgumentParser, args: argparse.Namespace):
     # Loaded before `ready` goes out, so that a worker head is offered no work
     # during the seconds this takes.
     model = ZeusMusibotModel(
-        zeus=Zeus.load(snapshot_path),
+        zeus=load_snapshot_or_exit(snapshot_path, args.device),
         snapshot_path=snapshot_path,
         pages_dir=pages_dir,
-        inference_options=InferenceOptions(batch_size=batch_size),
+        inference_options=InferenceOptions(batch_size=batch_size, bf16=bool(args.bf16)),
         write_lmx=write_lmx,
     )
 

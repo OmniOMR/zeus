@@ -7,13 +7,15 @@ The documentation for the cluster is behind the linguistic password at: https://
 The older wiki documentation page is here: https://wiki.ufal.ms.mff.cuni.cz/slurm
 
 
-## Getting a python 3.10 venv
+## Getting a python venv
 
-To set up a venv for Zeus, use this Python executable:
+Zeus needs python 3.11 or newer. The cluster keeps its python executables in `/opt/python/`, one folder per version; to set up a venv for Zeus, use one of 3.11 or newer:
 
 ```
-/opt/python/3.10.7/bin/python3
+/opt/python/{version}/bin/python3
 ```
+
+Zeus 1, which the published snapshots need, runs on `/opt/python/3.10.7/bin/python3`.
 
 > **Note:** There have been some issues with it recently (July 2026) as machines are being updated to newer Ubuntu. Access it from `lrc1` or other cluster nodes. Ordinary machines in the network may fail with `version GLIBC_2.38 not found` (e.g. `geri` does that).
 
@@ -28,13 +30,7 @@ Zeus likely works on other GPUs as well, but these constraints give me enough to
 
 In terms of RAM, I tested that 32GB is enough to keep all the necessary data in memory and train.
 
-Before running the train command though, make sure your session has CUDA enabled by running:
-
-```bash
-module load cuda/11.8-cudnn8.6
-```
-
-This just adds the proper CUDA version to `PATH` and `LD_LIBRARY_PATH`.
+PyTorch's wheels bring their own CUDA libraries, so no `module load cuda` is needed, as it was for Zeus 1. `zeus train` prints the device it trains on when it starts, which is how to check that the GPU is used.
 
 
 ## Getting an interactive session
@@ -43,8 +39,6 @@ This is the command to get a usable interactive job:
 
 ```bash
 srun --pty --gpus=1 --mem=32G -p gpu-ms,gpu-troja --constraint="gpuram48G|gpuram24G" bash
-
-module load cuda/11.8-cudnn8.6
 
 .venv/bin/zeus train \
     ...
@@ -79,9 +73,6 @@ Here are example contents of `slurm/zod-bw-auth.sh`:
 #SBATCH --mail-user=mayer@ufal.mff.cuni.cz
 #SBATCH --time="14-0"
 
-# make cuda available
-module load cuda/11.8-cudnn8.6
-
 time .venv-zeus/bin/zeus train \
     --experiment zod-bw-auth \
     --architecture solo26 \
@@ -102,8 +93,7 @@ time .venv-zeus/bin/zeus train \
     --evaluation-each 10 \
     --batch-size 32 \
     --learning-rate 1e-3 \
-    --lr-decay cos \
-    --quiet-tf
+    --lr-decay cos
 ```
 
 Every line in this file is hard-earned. Let's explore:

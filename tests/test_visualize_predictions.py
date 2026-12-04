@@ -1,6 +1,6 @@
 """Tests for the predictions visualization.
 
-It needs no model and no TensorFlow — the predictions have already been made —
+It needs no model and no torch — the predictions have already been made —
 so these tests run on a handful of fabricated samples in milliseconds.
 """
 

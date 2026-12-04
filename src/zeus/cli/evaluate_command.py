@@ -5,6 +5,7 @@ from pathlib import Path
 
 from ..evaluation.metrics import ALL_METRICS, parse_metric_names
 from ..model.inference_options import InferenceOptions
+from .common import add_device_flag, add_quiet_tf_flag, load_snapshot_or_exit
 
 NAME = "evaluate"
 
@@ -45,12 +46,20 @@ def define_parser(parser: argparse.ArgumentParser):
         type=int,
         help="Number of samples per batch when doing inference",
     )
+    parser.add_argument(
+        "--bf16",
+        default=False,
+        action="store_true",
+        help="Run the musvit backbone in bfloat16 autocast: much faster on "
+        + "Ampere and newer GPUs, slightly less precise.",
+    )
+    add_device_flag(parser)
+    add_quiet_tf_flag(parser)
 
 
 def execute(parser: argparse.ArgumentParser, args: argparse.Namespace):
-    # deffered imports as they import tensorflow which is slow
+    # deferred imports as they import torch which is slow
     from ..data.zeus_dataset import ZeusDataset
-    from ..model.zeus import Zeus
 
     # prepare CLI arguments
     model_folder_path = Path(args.model_snapshot)
@@ -68,10 +77,10 @@ def execute(parser: argparse.ArgumentParser, args: argparse.Namespace):
     dataset.print_statistics()
 
     # run model prediction
-    zeus = Zeus.load(model_folder_path)
+    zeus = load_snapshot_or_exit(model_folder_path, args.device)
     zeus.evaluate(
         dataset=dataset,
-        inference_options=InferenceOptions(batch_size=batch_size),
+        inference_options=InferenceOptions(batch_size=batch_size, bf16=bool(args.bf16)),
         with_progress_bar=True,
         metrics=metrics,
         write_predictions_to=output_path / "predictions.lmx",

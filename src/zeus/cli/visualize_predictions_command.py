@@ -30,7 +30,7 @@ def define_parser(parser: argparse.ArgumentParser):
 
 
 def execute(parser: argparse.ArgumentParser, args: argparse.Namespace):
-    # No TensorFlow anywhere in this command: the predictions have already been
+    # No torch anywhere in this command: the predictions have already been
     # made, so this only reads files and computes an error rate.
     from ..data.zeus_dataset import ZeusDataset
     from ..visualization.visualize_predictions import visualize_predictions

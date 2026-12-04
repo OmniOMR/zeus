@@ -1,0 +1,8 @@
+name: "musvit26"
+encoder: "musvit"
+height: 96 # stave band height, MuSViT's 1024x1024 pages put staves at roughly this size
+width: 1024 # stave band width, every stave is resized to it
+musvit_model: "PRAIG/musvit" # gated on Hugging Face, accept its terms and set HF_TOKEN
+rnn_dim: 256 # adapter and decoder dimension
+rnn_layers_decoder: 1
+dropout: 0.2

@@ -5,7 +5,7 @@ Each command lives in a module of its own that declares its own `NAME` and
 collects them; adding a command means writing that module and naming it in
 `COMMANDS` below.
 
-None of the command modules imports TensorFlow at module level — each defers it
+None of the command modules imports torch at module level — each defers it
 into its `execute` — so building the whole parser stays cheap and `zeus --help`
 answers immediately.
 """
@@ -16,6 +16,7 @@ from typing import Protocol
 
 from zeus.cli import (
     evaluate_command,
+    import_command,
     musibot_command,
     musicorpus_command,
     pickle_command,
@@ -50,6 +51,7 @@ COMMANDS: list[Command] = [
     evaluate_command,
     predict_command,
     musibot_command,
+    import_command,
     visualize_data_command,
     visualize_predictions_command,
     pickle_command,

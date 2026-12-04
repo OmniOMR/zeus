@@ -19,7 +19,7 @@ versions; names re-exported here will not move without a version bump.
 Why these imports are lazy
 --------------------------
 
-Importing `Zeus` imports TensorFlow, which takes seconds. Writing the imports
+Importing `Zeus` imports torch, which takes seconds. Writing the imports
 plainly here would make every `import zeus` pay that — including the CLI's own
 startup, where `zeus --help` would sit for five seconds before printing a page
 of text, and including `import zeus` by anyone who only wanted a dataclass.

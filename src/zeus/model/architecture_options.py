@@ -1,9 +1,18 @@
-import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
+
+ARCHITECTURES_FOLDER = Path(__file__).parent / "architectures"
+"""Where the named architectures live, one YAML file each."""
+
+WELL_KNOWN_ARCHITECTURES = ("grand24", "solo26", "musvit26")
+"""The architectures `from_well_known` accepts, named after their YAML files."""
+
+MUSVIT_PATCH_SIZE = 16
+"""The patch size of the MuSViT backbones. Stave bands must be a whole number
+of patches high and wide."""
 
 
 @dataclass
@@ -12,59 +21,112 @@ class ArchitectureOptions:
     Parameters for Zeus architecture. Defines a specific
     architecture of the model - specific sizes, dimensions
     and layer counts.
+
+    Zeus has two encoders in front of one decoder. `cnn` is the convolutional
+    and recurrent encoder Zeus has always had (`grand24`, `solo26`); `musvit`
+    is a pre-trained MuSViT vision transformer followed by a small recurrent
+    adapter (`musvit26`). The fields specific to one encoder are None for the
+    other.
     """
 
     name: str
     """Human-readable name of the architecture, e.g. 'grand24'"""
 
     height: int
-    """Image height."""
+    """Image height. For the `musvit` encoder, the height of the stave band,
+    a multiple of the patch size."""
 
-    cnn_dim: int
-    """CNN dim at original resolution."""
+    encoder: Literal["cnn", "musvit"] = "cnn"
+    """Which encoder reads the image. Absent from every snapshot written
+    before the `musvit` encoder existed, all of which are `cnn`."""
 
-    cnn_resblocks: int
-    """CNN ResNet blocks per layer."""
+    rnn_dim: int = 192
+    """RNN dimension. With the `musvit` encoder, the dimension of its adapter."""
 
-    cnn_stages: int
-    """CNN layers."""
-
-    rnn_dim: int
-    """RNN dimension."""
-
-    rnn_layers: int
-    """RNN layers."""
-
-    rnn_layers_decoder: int
+    rnn_layers_decoder: int = 1
     """RNN decoder layers."""
 
-    timestep_width: int
+    dropout: float = 0.2
+    """What dropout rate should be used during model training"""
+
+    # === the `cnn` encoder ===
+
+    cnn_dim: int | None = None
+    """CNN dim at original resolution."""
+
+    cnn_resblocks: int | None = None
+    """CNN ResNet blocks per layer."""
+
+    cnn_stages: int | None = None
+    """CNN layers."""
+
+    rnn_layers: int | None = None
+    """RNN layers."""
+
+    timestep_width: int | None = None
     """Timestep width."""
 
-    dropout: float
-    """What dropout rate should be used during model training"""
+    # === the `musvit` encoder ===
+
+    width: int | None = None
+    """The width every stave band is resized to, a multiple of the patch size.
+    The pre-trained position embeddings are interpolated to this size."""
+
+    musvit_model: str | None = None
+    """The Hugging Face model the backbone was initialized from, e.g.
+    'PRAIG/musvit'. Only a new model downloads it; a snapshot holds all of the
+    backbone's weights and builds it from `vit_config`."""
+
+    vit_config: dict[str, Any] | None = None
+    """The configuration of the backbone ViT, as `ViTConfig.to_dict()`.
+    Filled in when the pre-trained backbone is first downloaded, and what lets
+    a snapshot be loaded without downloading anything."""
+
+    def __post_init__(self) -> None:
+        if self.encoder == "cnn":
+            missing = [
+                field
+                for field in (
+                    "cnn_dim",
+                    "cnn_resblocks",
+                    "cnn_stages",
+                    "rnn_layers",
+                    "timestep_width",
+                )
+                if getattr(self, field) is None
+            ]
+            if missing:
+                raise ValueError(f"The cnn encoder needs {', '.join(missing)}.")
+        elif self.encoder == "musvit":
+            if self.width is None:
+                raise ValueError("The musvit encoder needs the stave band width.")
+            if self.musvit_model is None and self.vit_config is None:
+                raise ValueError(
+                    "The musvit encoder needs a pre-trained musvit_model to start "
+                    + "from, or the vit_config of a trained one."
+                )
+            for value, what in ((self.height, "height"), (self.width, "width")):
+                if value % MUSVIT_PATCH_SIZE != 0 or value <= 0:
+                    raise ValueError(
+                        f"The musvit stave band {what} must be a positive multiple "
+                        + f"of the patch size {MUSVIT_PATCH_SIZE}, got {value}."
+                    )
+        else:
+            raise ValueError(f"Unknown encoder '{self.encoder}'; use 'cnn' or 'musvit'.")
 
     @staticmethod
     def from_well_known(architecture_name: str) -> "ArchitectureOptions":
-        archs_path = Path(__file__).parent / "architectures"
-
-        if architecture_name == "grand24":
-            return ArchitectureOptions.from_yaml(archs_path / "grand24.yaml")
-        elif architecture_name == "solo26":
-            return ArchitectureOptions.from_yaml(archs_path / "solo26.yaml")
-
-        raise ValueError("Unknown model architecture: " + architecture_name)
+        if architecture_name not in WELL_KNOWN_ARCHITECTURES:
+            raise ValueError(
+                f"Unknown model architecture: {architecture_name}. "
+                + f"Known: {', '.join(WELL_KNOWN_ARCHITECTURES)}."
+            )
+        return ArchitectureOptions.from_yaml(ARCHITECTURES_FOLDER / f"{architecture_name}.yaml")
 
     @staticmethod
     def from_model_folder(model_folder_path: Path) -> "ArchitectureOptions":
         """Loads options from the folder of a trained model."""
-        # primarily load from the YAML file
-        yaml_path = model_folder_path / "architecture_options.yaml"
-        if yaml_path.exists():
-            return ArchitectureOptions.from_yaml(yaml_path)
-
-        # this is a fallback for old models where YAML is missing
-        return ArchitectureOptions.from_legacy_json(model_folder_path / "options.json")
+        return ArchitectureOptions.from_yaml(model_folder_path / "architecture_options.yaml")
 
     def write_to_model_folder(self, model_folder_path: Path):
         """Writes our architecture options into a model folder"""
@@ -81,28 +143,12 @@ class ArchitectureOptions:
             return ArchitectureOptions(**yaml_data)
 
     def write_to_yaml_file(self, file_path: Path):
-        """Writes our architecture options into a yaml file"""
-        yaml_data: dict = asdict(self)
-        with open(file_path, "w") as file:
-            yaml.dump(yaml_data, file)
+        """Writes our architecture options into a yaml file.
 
-    @staticmethod
-    def from_legacy_json(json_file_path: Path) -> "ArchitectureOptions":
+        Only the fields of this architecture's encoder are written, so that a
+        `cnn` snapshot's file reads exactly as it did before the `musvit`
+        encoder existed.
         """
-        Loads options from the legacy `options.json` file that
-        the old zeus models use. The old JSON file is just a dump of
-        the argparse namespace values.
-        """
-        options: dict[str, Any] = json.loads(json_file_path.read_text())
-        return ArchitectureOptions(
-            name=str(options.get("name", "")),  # optional, because introduced later
-            height=int(options["height"]),
-            cnn_dim=int(options["cnn_dim"]),
-            cnn_resblocks=int(options["cnn_resblocks"]),
-            cnn_stages=int(options["cnn_stages"]),
-            rnn_dim=int(options["rnn_dim"]),
-            rnn_layers=int(options["rnn_layers"]),
-            rnn_layers_decoder=int(options["rnn_layers_decoder"]),
-            timestep_width=int(options["timestep_width"]),
-            dropout=float(options["dropout"]),
-        )
+        yaml_data: dict = {key: value for key, value in asdict(self).items() if value is not None}
+        with open(file_path, "w") as file:
+            yaml.dump(yaml_data, file, sort_keys=False)

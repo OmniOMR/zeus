@@ -6,9 +6,10 @@ drives it with JSON lines; the images and transcriptions travel through a
 directory. That is the whole of what Musibot asks, and it is what
 `zeus musibot` implements.
 
-The process boundary is the point. Zeus needs python 3.10 and TensorFlow 2.12,
-while a *Worker Head* needs python 3.11 or newer, so the two could not share an
-environment even in principle — and across pipes they do not have to.
+The process boundary is the point. A model and the *Worker Head* driving it
+share nothing but bytes, so each keeps the environment it needs — torch and its
+GPU libraries on one side, `musibot-core` on the other — and neither constrains
+the other's python version or dependencies.
 
 Nothing in this package imports anything from Musibot: a *Model* speaks the
 protocol and touches files, and carries no Musibot dependency at all.

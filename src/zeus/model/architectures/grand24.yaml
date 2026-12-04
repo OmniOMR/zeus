@@ -1,4 +1,5 @@
 name: "grand24"
+encoder: "cnn"
 height: 192
 cnn_dim: 32
 cnn_resblocks: 2

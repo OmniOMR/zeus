@@ -1,7 +1,8 @@
 import argparse
-import os
 import sys
 from pathlib import Path
+
+from .common import add_device_flag, add_quiet_tf_flag, load_snapshot_or_exit
 
 NAME = "predict"
 
@@ -51,21 +52,19 @@ def define_parser(parser: argparse.ArgumentParser):
         help="Number of images per batch when doing inference, defaults to 16",
     )
     parser.add_argument(
-        "--quiet-tf",
+        "--bf16",
         default=False,
         action="store_true",
-        help="Set Tensorflow logging to level 2 "
-        + "(hides debugging messages, reports only errors)",
+        help="Run the musvit backbone in bfloat16 autocast: much faster on "
+        + "Ampere and newer GPUs, slightly less precise.",
     )
+    add_device_flag(parser)
+    add_quiet_tf_flag(parser)
 
 
 def execute(parser: argparse.ArgumentParser, args: argparse.Namespace):
-    if args.quiet_tf:
-        os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
-
-    # deffered imports as they import tensorflow which is slow
+    # deferred imports as they import torch which is slow
     from ..model.inference_options import InferenceOptions
-    from ..model.zeus import Zeus
     from ..musicxml.lmx_to_musicxml import LmxDecodingError, lmx_to_musicxml
 
     # prepare CLI arguments
@@ -96,10 +95,10 @@ def execute(parser: argparse.ArgumentParser, args: argparse.Namespace):
 
     images = [path.read_bytes() for path in image_paths]
 
-    zeus = Zeus.load(snapshot_path)
+    zeus = load_snapshot_or_exit(snapshot_path, args.device)
     predictions = zeus.predict(
         images=images,
-        inference_options=InferenceOptions(batch_size=batch_size),
+        inference_options=InferenceOptions(batch_size=batch_size, bf16=bool(args.bf16)),
         with_progress_bar=True,
     )
 

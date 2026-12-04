@@ -1,6 +1,6 @@
 """Tests for the Zeus half of the worker IPC: what it announces and what it writes.
 
-A stub stands in for the model, so no weights are loaded and no TensorFlow is
+A stub stands in for the model, so no weights are loaded and no torch is
 imported. What is under test here is the file handling and the reporting, which
 is where a model integration actually goes wrong.
 """

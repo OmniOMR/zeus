@@ -58,6 +58,32 @@ class TrainingOptions:
     stopping dataset has not reached a new minimum for this many epochs.
     Exclusive with `epochs` and with learning rate decay."""
 
+    label_smoothing: float = 0.0
+    """Label smoothing of the training loss, e.g. 0.1. None by default."""
+
+    data_workers: int = 2
+    """DataLoader worker processes decoding and augmenting the training images
+    ahead of the model. 0 does it in the training process itself."""
+
+    backbone_finetuning_from: int | None = None
+    """For the `musvit` encoder: the (1-based) epoch from which the pre-trained
+    backbone is trained along with the rest of the model; before it, the
+    backbone is frozen. 1 trains it from the start. None, the default, keeps it
+    frozen throughout. The `cnn` encoder has no backbone and ignores this."""
+
+    backbone_learning_rate: float = 1e-5
+    """The learning rate of the unfrozen backbone, at the peak of the schedule:
+    it follows the learning rate decay of the rest of the model, scaled."""
+
+    backbone_warmup_epochs: float = 5.0
+    """After the backbone is unfrozen, its learning rate rises linearly from 0
+    over this many epochs (fractions allowed), updated at every step, so that
+    the first updates of the pre-trained weights stay small. 0 disables it."""
+
+    bf16: bool = False
+    """Run the `musvit` backbone in bfloat16 autocast: much faster and lighter
+    on Ampere and newer GPUs, slightly less precise."""
+
     def __post_init__(self):
         if (self.epochs is None) == (self.early_stopping_patience is None):
             raise ValueError(
@@ -73,6 +99,8 @@ class TrainingOptions:
             # having stopped improving.
             if self.lr_decay != "none":
                 raise ValueError("Early stopping requires a fixed learning rate, lr_decay='none'.")
+        if self.backbone_finetuning_from is not None and self.backbone_finetuning_from < 1:
+            raise ValueError("The backbone fine-tuning epoch is 1-based, so at least 1.")
 
     @property
     def is_early_stopping(self) -> bool:

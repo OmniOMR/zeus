@@ -1,11 +1,10 @@
 import argparse
-import os
 from datetime import datetime
 from pathlib import Path
 
 from ..data.shuffled_view import ShuffledView
 from ..data.zeus_dataset import ZeusDataset
-from ..model.architecture_options import ArchitectureOptions
+from ..model.architecture_options import WELL_KNOWN_ARCHITECTURES, ArchitectureOptions
 from ..model.token_map import TokenMap
 from ..model.training_options import TrainingOptions
 
@@ -21,9 +20,10 @@ def define_parser(parser: argparse.ArgumentParser):
         "--architecture",
         required=True,
         type=str,
+        choices=list(WELL_KNOWN_ARCHITECTURES),
         help="Which architecture's input pipeline to visualize. The image "
         + "height is an architecture setting, and it is what the images are "
-        + "normalized to. Use 'grand24' or 'solo26'.",
+        + "normalized to.",
     )
     parser.add_argument(
         "--train",
@@ -51,10 +51,7 @@ def define_parser(parser: argparse.ArgumentParser):
 
 
 def execute(parser: argparse.ArgumentParser, args: argparse.Namespace):
-    # Report only TF errors
-    os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
-
-    # deffered import since it imports tensorflow which is slow
+    # deferred import since it imports torch which is slow
     from ..visualization.visualize_training_data import visualize_training_data
 
     # prepare CLI arguments

@@ -1,6 +1,6 @@
 """The bookkeeping of early stopping, kept apart from the training loop.
 
-Nothing here touches TensorFlow or the disk. `Zeus.train` measures SER on the
+Nothing here touches torch or the disk. `Zeus.train` measures SER on the
 early stopping dataset after every epoch and asks this module two questions:
 whether to stop, and which epoch snapshots it no longer needs. Keeping the
 answers pure is what lets them be tested in milliseconds rather than by

@@ -27,9 +27,9 @@ Measuring at the MusicXML level instead — a tree edit distance or similar — 
 A snapshot without that file is read as a grandstaff model, which every Zeus model to date was bar one. The exception is a solo-staff model that will announce itself wrongly to Musibot until either retrained or corrected by hand. Writing the file into the folder is enough; see [Model snapshots](model-snapshots.md#snapshots-from-before-this-file-existed).
 
 
-## Python 3.10, and no way out that is cheap
+## No resuming an interrupted training run
 
-TensorFlow 2.12 has no wheels for python 3.11 or newer, and the model's weights are Keras 2 checkpoints. So Zeus is pinned to 3.10, which forces the two-virtual-environment arrangement when deploying under a Musibot worker head, and will eventually force a migration — either to a newer TensorFlow or off it. Nothing here is urgent while the model trains and runs, but the pin only gets more awkward with time.
+`zeus train` keeps no optimizer state in its snapshots, so a run killed partway cannot be continued where it stopped: fine-tuning from its latest snapshot starts a new run, with a fresh optimizer and a learning rate schedule from the start. Long runs on a cluster with a job time limit, such as the 300 epochs of the `musvit26` recipe, have to fit in one job. The MuSViT comparison harness could resume (`--resume auto`); Zeus 2 did not take that over.
 
 
 ## The width cap distorts wide staves

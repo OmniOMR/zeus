@@ -1,8 +1,8 @@
 # Using the CLI
 
-Zeus installs one command, `zeus`, which is how you transcribe images, measure a model against a dataset, and train one. It is the whole of what Zeus offers to a project that cannot run on python 3.10 itself — everything below shells out, so nothing about your own environment has to change.
+Zeus installs one command, `zeus`, which is how you transcribe images, measure a model against a dataset, and train one. It is the way to use Zeus from a project that cannot share an environment with it — everything below shells out, so nothing about your own environment has to change.
 
-If your project *is* on python 3.10, the [Python API](python-api.md) does the same things in-process and lets you keep a loaded model between calls. The CLI is a thin layer over exactly those calls.
+If your project runs on python 3.11 or newer, the [Python API](python-api.md) does the same things in-process and lets you keep a loaded model between calls. The CLI is a thin layer over exactly those calls.
 
 Every command explains itself with `--help`, and that is worth using: this page covers the three things people do most, not every argument.
 
@@ -14,12 +14,14 @@ zeus predict --help
 
 ## Installing
 
-Zeus needs **python 3.10** and refuses to install on anything newer, because TensorFlow 2.12 has no wheels for 3.11 or later. Give it a virtual environment of its own:
+Zeus needs **python 3.11** or newer. Give it a virtual environment of its own:
 
 ```bash
-python3.10 -m venv .venv
-.venv/bin/pip install 'zeus @ git+https://github.com/OmniOMR/zeus.git@v1.0.0'
+python3 -m venv .venv
+.venv/bin/pip install 'zeus @ git+https://github.com/OmniOMR/zeus.git@v2.0.0'
 ```
+
+This installs the default build of PyTorch for your platform. To pick a particular one, such as a CPU-only one or one for a particular CUDA version, install `torch` first as [PyTorch's instructions](https://pytorch.org/get-started/locally/) say.
 
 Replace the tag with `main` to follow development. Every commit builds as a distinct version, so a plain `pip install` of a newer commit replaces what is there — see [Versioning and releases](versioning-and-releases.md).
 
@@ -41,6 +43,8 @@ You should end up with a *folder* named `models/zeus-olimpic-1.0-2024-02-12.mode
 
 Which images a snapshot expects is not a matter of taste — a grandstaff model reads two staves braced together, a solo-staff model reads one, and neither does anything sensible with the other's input. The 2024 snapshots above are all grandstaff models.
 
+> **Note:** Every snapshot published so far was trained with Zeus 1, which Zeus 2 cannot load. To use one, install Zeus 1 (`v1.1.0`) in a python 3.10 virtual environment, and the commands below work the same, with `--quiet-tf` to silence TensorFlow. See [Model snapshots](model-snapshots.md#snapshots-of-zeus-1).
+
 
 ## Transcribing images
 
@@ -49,7 +53,6 @@ This is what most people came for. Give `zeus predict` one or more images and it
 ```bash
 zeus predict \
     --model-snapshot models/zeus-olimpic-1.0-2024-02-12.model \
-    --quiet-tf \
     scans/grandstaff-1.jpg scans/grandstaff-2.jpg
 ```
 
@@ -66,7 +69,6 @@ Adding `--no-musicxml` on top of `--lmx` gives you the tokens and nothing else:
 zeus predict \
     --model-snapshot models/solo26.model \
     --lmx --no-musicxml \
-    --quiet-tf \
     scans/*.jpg
 ```
 
@@ -85,11 +87,11 @@ That is what you want when LMX is what you were after — comparing two models' 
 
 Pass every image you have to a single command rather than calling `zeus predict` in a loop.
 
-Loading the snapshot takes several seconds — TensorFlow's import, then building the network and reading the weights — and it happens once per invocation regardless of how many images follow. The transcription itself is batched, so images go through the model several at a time in one forward pass. A hundred images in one command is therefore nowhere near a hundred times the work of one; a hundred separate commands is a hundred times the *loading*.
+Loading the snapshot takes several seconds — importing PyTorch, then building the network and reading the weights — and it happens once per invocation regardless of how many images follow. The transcription itself is batched, so images go through the model several at a time in one forward pass. A hundred images in one command is therefore nowhere near a hundred times the work of one; a hundred separate commands is a hundred times the *loading*.
 
-`--batch-size` (16 by default) bounds how many enter one forward pass. Raise it if you have GPU memory to spare, lower it if you run out.
+`--batch-size` (16 by default) bounds how many enter one forward pass. Raise it if you have GPU memory to spare, lower it if you run out. The model runs on the first GPU if there is one; `--device` chooses another device, such as `cpu`, and `--bf16` runs the backbone of a `musvit` model in bfloat16, which is faster on Ampere and newer GPUs.
 
-`--help` never loads TensorFlow, which is why it answers instantly while the real commands pause first.
+`--help` never loads PyTorch, which is why it answers instantly while the real commands pause first.
 
 
 ### When a staff cannot be read
@@ -161,13 +163,12 @@ zeus train \
     --dev datasets/omniomr/samples.validation.pickle \
     --test datasets/omniomr/samples.test.pickle \
     --epochs 500 \
-    --batch-size 64 \
-    --quiet-tf
+    --batch-size 64
 ```
 
 Two of those are not optional knobs and are worth knowing before you start. `--experiment` names the run, and becomes the model's name if it is ever deployed under Musibot. `--input-subdivisions` says what the model will be trained to read; it is stored in the snapshot, and it is what stops a grandstaff model being handed staves later.
 
-Fine-tuning an existing snapshot uses `--model-snapshot` in place of `--architecture`, and inherits both of those from what it loads.
+Fine-tuning an existing snapshot uses `--model-snapshot` in place of `--architecture`, and inherits both of those from what it loads. Use `--architecture musvit26` for the [MuSViT encoder](training-zeus.md#training-the-musvit-encoder).
 
 `zeus train` takes `--metrics` too, deciding what each periodic evaluation reports into tensorboard.
 
