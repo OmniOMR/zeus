@@ -19,6 +19,7 @@ Zeus 2.0.0. Zeus moves from TensorFlow to PyTorch, and gains a second encoder, t
 - **The `musvit` encoder and the `musvit26` architecture**: the pre-trained [MuSViT](https://huggingface.co/PRAIG/musvit) backbone reading 96×1024 stave bands, a projection and a bi-directional LSTM, in front of the Zeus decoder. `ArchitectureOptions` gains `encoder` (`cnn` or `musvit`), `width`, `musvit_model` and `vit_config`. Snapshots hold the whole backbone and load without downloading anything. See [Model architecture](docs/model-architecture.md).
 - **Options of `zeus train` for the `musvit` encoder**: `--finetune-backbone-from`, `--backbone-learning-rate` and `--backbone-warmup-epochs` to train the backbone, which is frozen otherwise, `--bf16` to run it in bfloat16, and `--hf-token` to download its gated weights. In python, the matching fields of `TrainingOptions`, and `InferenceOptions.bf16`. See [Training Zeus](docs/training-zeus.md#training-the-musvit-encoder).
 - **`--label-smoothing`, `--workers` and `--device` on `zeus train`**, and `--device` and `--bf16` on `zeus predict`, `zeus evaluate` and `zeus musibot`. `Zeus` and `Zeus.load` take a `device`.
+- **`zeus import`** turns a checkpoint of the MuSViT comparison harness into a snapshot, for checkpoints that store their configuration and use only what Zeus 2 supports. See [Model snapshots](docs/model-snapshots.md#importing-a-musvit-comparison-checkpoint).
 - **`--splits` on `zeus musicorpus`**, a file of split assignments to use instead of the dataset's own.
 - `zeus train` prints the device it trains on.
 

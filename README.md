@@ -58,6 +58,7 @@ The package exposes the `zeus` CLI command, which should be used to work with th
 - `zeus` **`evaluate`** [`--help`](docs/using-the-cli.md#evaluating-a-snapshot-against-a-dataset): Performs symbol error rate evaluation on LMX against the given dataset split.
 - `zeus` **`predict`** [`--help`](docs/using-the-cli.md#transcribing-images): Reads music notation off staff images and writes MusicXML transcriptions.
 - `zeus` **`musibot`** [`--help`](docs/musibot-model.md): Runs Zeus as a [Musibot](https://github.com/OmniOMR/musibot) model, driven by a worker head over pipes.
+- `zeus` **`import`** [`--help`](docs/model-snapshots.md#importing-a-musvit-comparison-checkpoint): Turns a checkpoint of the MuSViT comparison harness into a Zeus snapshot.
 - `zeus` **`visualize-data`** [`--help`](docs/visualizing-data-and-predictions.md): Renders training data, as the model sees it, into a browsable HTML page.
 - `zeus` **`visualize-predictions`** [`--help`](docs/visualizing-data-and-predictions.md): Renders the output of `evaluate` beside its gold data, ordered by symbol error rate.
 - `zeus` **`pickle`** [`--help`](docs/zeus-dataset-format-and-pickling.md#pickling): Bundles one Zeus dataset split into a pickle file for faster loading on the compute cluster.

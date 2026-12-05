@@ -119,3 +119,20 @@ The model snapshot models/zeus-olimpic-1.0-2024-02-12.model was trained with Zeu
 ```
 
 Every snapshot [listed in the README](../README.md#existing-snapshots) is one.
+
+
+## Importing a MuSViT comparison checkpoint
+
+The MuSViT comparison harness, where the `musvit` encoder was developed, stores its checkpoints as single `.pt` files. `zeus import` turns one into a snapshot:
+
+```bash
+zeus import experiment_results/musvit_e2e_best.pt \
+    --output models/musvit26-dolores.model \
+    --input-subdivisions Staves
+```
+
+The checkpoint must store its configuration, which every version of the harness since Zeus 2 does. The architecture is read from it, and named after the pre-defined architecture it equals, or `imported-cnn` or `imported-musvit` when it equals none. `--name` and `--version` set the Musibot identity, which defaults to the output folder's name and to the checkpoint's modification time with its epoch.
+
+Zeus 2 supports a subset of what the harness can train, and refuses a checkpoint outside it with the reason: models of pre-extracted MuSViT features (`--model musvit`), the `canvas` input, the `raster` feature layout, staves that keep their aspect ratio (`--stave-width aspect`), and LoRA fine-tuning.
+
+The harness evaluated each checkpoint with its own generation length and image width limit, which `zeus import` prints; Zeus uses `InferenceOptions`, whose defaults are 700 tokens and 1500 pixels.
