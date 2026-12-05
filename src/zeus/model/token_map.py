@@ -5,9 +5,8 @@ from ..data.zeus_dataset import ZeusDatasetSample
 SPECIAL_TOKENS = ["<bos>", "<eos>", "<pad>", "<unk>"]
 """The tokens every map starts with, in this order, at indices 0 to 3.
 
-This is the layout of the MuSViT comparison harness that Zeus 2 grew out of,
-kept so that its checkpoints import without reordering a single row of the
-embedding and output layers. Zeus 1 used a different one — a shared
+The embedding and output rows of every Zeus 2 snapshot follow this order, so
+it cannot change without converting the weights. Zeus 1 used a different one — a shared
 `<bos/eos>` and no padding — which is one of the marks of a Zeus 1 snapshot.
 """
 

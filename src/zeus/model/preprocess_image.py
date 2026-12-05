@@ -14,9 +14,6 @@ The two encoders read differently prepared images:
 - `musvit` reads a three-channel stave band of exactly the architecture's
   height and width, whatever the aspect ratio. Decoded and rescaled with PIL
   (its default bicubic resampling), as MuSViT's own documentation does.
-
-Both are the preprocessing of the MuSViT comparison harness, to the pixel, so
-that its checkpoints imported with `zeus import` see what they were trained on.
 """
 
 import io

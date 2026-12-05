@@ -20,8 +20,7 @@ def a_token_map() -> TokenMap:
 
 
 def test_the_special_tokens_come_first_in_a_fixed_order() -> None:
-    """The order the MuSViT comparison harness used, which its checkpoints'
-    embedding and output rows follow."""
+    """The order the embedding and output rows of every snapshot follow."""
     token_map = a_token_map()
 
     assert token_map.tokens[:4] == ["<bos>", "<eos>", "<pad>", "<unk>"]

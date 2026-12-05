@@ -1,6 +1,6 @@
 """
-Training image augmentation, as Zeus 1 did it in TensorFlow, carried over from
-the MuSViT comparison harness's port of it.
+Training image augmentation, as Zeus 1 did it in TensorFlow, ported to
+PyTorch.
 
 The `--augment` syntax, e.g. "h:8,rotate:1,v:4,de,en3:0.2,n:0.01,c:-1:1,b:-0.5:0.2",
 is a comma-separated pipeline of `name:arg1:arg2` filters, each applied with a

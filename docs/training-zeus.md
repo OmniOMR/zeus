@@ -84,8 +84,6 @@ zeus train \
 
 The backbone is frozen until the epoch given to `--finetune-backbone-from`, and frozen throughout without it. From that epoch it trains with its own learning rate, `--backbone-learning-rate`, which follows the same schedule as the rest of the model, scaled, and rises linearly from 0 over the first `--backbone-warmup-epochs` epochs. `--bf16` runs the backbone in bfloat16, which is much faster and lighter on Ampere and newer GPUs. The images are resized to stave bands of the architecture's size whatever their aspect ratio.
 
-Checkpoints of the MuSViT comparison harness, where this encoder was developed, become snapshots with [`zeus import`](model-snapshots.md#importing-a-musvit-comparison-checkpoint).
-
 
 ## Early stopping
 

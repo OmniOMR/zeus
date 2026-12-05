@@ -27,9 +27,7 @@ dependencies = [
     "numpy",
     # Headless, because Zeus never opens a window: the GUI build drags in Qt
     # and X11 libraries a server or a container does not have. OpenCV decodes
-    # and rescales the CNN encoder's images, exactly as the MuSViT comparison
-    # harness did, so that the checkpoints `zeus import` brings over see the
-    # same pixels they were trained on.
+    # and rescales the CNN encoder's images.
     "opencv-python-headless",
     "pillow",
     # The MuSViT backbone is a Hugging Face ViTModel.

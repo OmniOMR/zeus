@@ -29,7 +29,7 @@ A snapshot without that file is read as a grandstaff model, which every Zeus mod
 
 ## No resuming an interrupted training run
 
-`zeus train` keeps no optimizer state in its snapshots, so a run killed partway cannot be continued where it stopped: fine-tuning from its latest snapshot starts a new run, with a fresh optimizer and a learning rate schedule from the start. Long runs on a cluster with a job time limit, such as the 300 epochs of the `musvit26` recipe, have to fit in one job. The MuSViT comparison harness could resume (`--resume auto`); Zeus 2 did not take that over.
+`zeus train` keeps no optimizer state in its snapshots, so a run killed partway cannot be continued where it stopped: fine-tuning from its latest snapshot starts a new run, with a fresh optimizer and a learning rate schedule from the start. Long runs on a cluster with a job time limit, such as the 300 epochs of the `musvit26` recipe, have to fit in one job.
 
 
 ## The width cap distorts wide staves

@@ -26,7 +26,7 @@ def test_the_cnn_presets_use_the_cnn_encoder() -> None:
 
 
 def test_the_musvit_preset_is_the_thesis_architecture() -> None:
-    """The MuSViT+Zeus model of the comparison harness: 96x1024 stave bands
+    """The MuSViT+Zeus model of the thesis: 96x1024 stave bands
     read by the pre-trained MuSViT, a 256-wide adapter, a one-layer decoder."""
     musvit26 = ArchitectureOptions.from_well_known("musvit26")
 

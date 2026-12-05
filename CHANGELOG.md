@@ -19,7 +19,6 @@ Zeus 2.0.0. Zeus moves from TensorFlow to PyTorch, and gains a second encoder, t
 - **The `musvit` encoder and the `musvit26` architecture**: the pre-trained [MuSViT](https://huggingface.co/PRAIG/musvit) backbone reading 96×1024 stave bands, a projection and a bi-directional LSTM, in front of the Zeus decoder. `ArchitectureOptions` gains `encoder` (`cnn` or `musvit`), `width`, `musvit_model` and `vit_config`. Snapshots hold the whole backbone and load without downloading anything. See [Model architecture](docs/model-architecture.md).
 - **Options of `zeus train` for the `musvit` encoder**: `--finetune-backbone-from`, `--backbone-learning-rate` and `--backbone-warmup-epochs` to train the backbone, which is frozen otherwise, `--bf16` to run it in bfloat16, and `--hf-token` to download its gated weights. In python, the matching fields of `TrainingOptions`, and `InferenceOptions.bf16`. See [Training Zeus](docs/training-zeus.md#training-the-musvit-encoder).
 - **`--label-smoothing`, `--workers` and `--device` on `zeus train`**, and `--device` and `--bf16` on `zeus predict`, `zeus evaluate` and `zeus musibot`. `Zeus` and `Zeus.load` take a `device`.
-- **`zeus import`** turns a checkpoint of the MuSViT comparison harness into a snapshot, for checkpoints that store their configuration and use only what Zeus 2 supports. See [Model snapshots](docs/model-snapshots.md#importing-a-musvit-comparison-checkpoint).
 - **`--splits` on `zeus musicorpus`**, a file of split assignments to use instead of the dataset's own.
 - `zeus train` prints the device it trains on.
 
@@ -28,8 +27,8 @@ Zeus 2.0.0. Zeus moves from TensorFlow to PyTorch, and gains a second encoder, t
 
 - **PyTorch instead of TensorFlow.** Snapshots hold `weights.pt` instead of `weights.h5`. PyTorch brings its own CUDA libraries, so a GPU machine needs only the NVIDIA driver.
 - **Requires python 3.11 or newer**, instead of exactly 3.10.
-- **The token map starts with `<bos> <eos> <pad> <unk>`**, instead of `<bos/eos> <unk>`, the layout the comparison harness used. `TokenMap` takes a `padding_token_index`, and `TokenMap.with_special_tokens` builds one from the LMX tokens alone.
-- **The training recipe of the `cnn` encoder follows the comparison harness**: the cosine decay changes the learning rate once per epoch, ending at 1% of it rather than at 0, and gradients are clipped to a norm of 1. A run of Zeus 1 is therefore not reproduced exactly by the same command.
+- **The token map starts with `<bos> <eos> <pad> <unk>`**, instead of `<bos/eos> <unk>`. `TokenMap` takes a `padding_token_index`, and `TokenMap.with_special_tokens` builds one from the LMX tokens alone.
+- **The training recipe of the `cnn` encoder is that of the `musvit` encoder**: the cosine decay changes the learning rate once per epoch, ending at 1% of it rather than at 0, and gradients are clipped to a norm of 1. A run of Zeus 1 is therefore not reproduced exactly by the same command.
 - **Images are resized with OpenCV's area interpolation** for the `cnn` encoder, instead of TensorFlow's resize, so the pixels a model sees differ slightly from Zeus 1's. Augmentations are reimplemented in PyTorch with the same `--augment` syntax.
 - **Evaluation and prediction batch images of similar width**, which wastes fewer steps on padding, and return the results in the order of the images.
 - `--quiet-tf` is accepted and does nothing, so that scripts written for Zeus 1 keep working.

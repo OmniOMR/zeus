@@ -16,7 +16,6 @@ from typing import Protocol
 
 from zeus.cli import (
     evaluate_command,
-    import_command,
     musibot_command,
     musicorpus_command,
     pickle_command,
@@ -51,7 +50,6 @@ COMMANDS: list[Command] = [
     evaluate_command,
     predict_command,
     musibot_command,
-    import_command,
     visualize_data_command,
     visualize_predictions_command,
     pickle_command,

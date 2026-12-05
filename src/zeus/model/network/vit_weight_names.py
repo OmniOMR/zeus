@@ -5,8 +5,7 @@ transformers 5 renamed the weights of its ViT: `encoder.layer.N` became
 A state dict saved as-is would therefore carry the naming of whichever
 version happened to be installed, and would not load under the other one —
 which would make a snapshot's loadability depend on a library version nobody
-thinks to record, and would break the checkpoints of the MuSViT comparison
-harness, trained under either.
+thinks to record.
 
 So snapshots store the backbone under one canonical naming, the transformers
 4 one — what the published MuSViT weights use, and what transformers 5 itself

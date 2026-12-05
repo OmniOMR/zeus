@@ -1,9 +1,8 @@
 """Tests for keeping snapshots independent of the installed transformers.
 
 Snapshots store the backbone under the transformers 4 names. The published
-MuSViT weights and the comparison harness's checkpoints use those names, and
-transformers 5 renamed them, so a slip in the translation would break exactly
-the checkpoints that must keep loading.
+MuSViT weights use those names, and transformers 5 renamed them, so a slip in
+the translation would break exactly the weights that must keep loading.
 """
 
 from zeus.model.network.vit_weight_names import (
