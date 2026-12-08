@@ -9,6 +9,11 @@ This file records the package version. A trained model carries its own version, 
 
 ## Unreleased
 
+Nothing yet.
+
+
+## 1.1.1 — 2026-12-08
+
 ### Fixed
 
 - **The `lmx` dependency is pinned to a newer commit of its `v2-development` branch, with stability fixes to the LMX decoder.** Malformed predictions that used to make `lmx_to_musicxml` raise `LmxDecodingError` now decode, with the offending tokens reported and skipped: tokens before the first `measure` are dropped, a `backup` that would rewind past the start of its measure is shortened to land on it, and a `forward` or `backup` of zero duration is left out rather than written as invalid MusicXML. `LmxDecodingError` stays, for whatever the decoder still cannot handle. Also from the update, unused by Zeus: fixes to grandstaff zipping and unzipping, and optional pretty-printing when serializing MusicXML.
