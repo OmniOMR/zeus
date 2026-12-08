@@ -26,7 +26,7 @@ dependencies = [
     "tensorflow~=2.12.0",
     "pyyaml",
     "tqdm",
-    "linearized-musicxml @ git+https://github.com/OMR-Research/lmx.git@87fca1c38bda83bc032596ab00af28412f92941d",
+    "linearized-musicxml @ git+https://github.com/OMR-Research/lmx.git@966eeef0da5a7bfde6c7f6fbd1911e86aca4e64e",
     "levenshtein"
 ]
 description = "Image-to-sequence model Optical Music Recognition"

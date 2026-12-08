@@ -3,13 +3,6 @@
 Known limitations, in the same spirit as [Musibot's](https://github.com/OmniOMR/musibot/blob/main/docs/rough-edges.md): things that are missing, awkward, or right only by convention. Written down because a limitation that is documented is a decision, and one that is not is a trap.
 
 
-## A malformed prediction crashes the `lmx` decoder
-
-An LMX string with tokens before its first `measure` makes the pinned `lmx` release raise `AttributeError` from inside its own error-reporting path — `Decoder.py` passes a message where a `Token` is expected. Models do emit such sequences, especially early in training.
-
-Zeus does not propagate it: `lmx_to_musicxml` raises `LmxDecodingError` carrying the offending LMX, and callers fail that one sample. But the message a user sees still ends in `'str' object has no attribute 'terminal'`, which explains nothing. The fix is one line in [lmx](https://github.com/OMR-Research/lmx) and a bump of the pin in `pyproject.toml`.
-
-
 ## Evaluation is LMX-only, by design
 
 Zeus measures models by symbol error rate over LMX tokens, which is sensitive to how the notation was linearized: two transcriptions a musician would call equivalent can differ in LMX, and SER counts that as error.

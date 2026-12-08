@@ -265,12 +265,14 @@ def test_more_than_one_input_file_is_refused(tmp_path: Path) -> None:
     assert "exactly one image" in reports_from(results)["e1"]["error"]
 
 
-def test_an_unreadable_prediction_fails_only_its_own_execution(tmp_path: Path) -> None:
+def test_an_unreadable_prediction_fails_only_its_own_execution(
+    tmp_path: Path, undecodable_lmx: str
+) -> None:
     """A model's output is a prediction, not a promise."""
     a_page(tmp_path, count=2)
     results = io.StringIO()
 
-    a_model(tmp_path, predictions=["A2 E2 A2", A_MEASURE]).handle(
+    a_model(tmp_path, predictions=[undecodable_lmx, A_MEASURE]).handle(
         [an_execution("e1", "Staves/1/image.jpg"), an_execution("e2", "Staves/2/image.jpg")],
         Reporter(results),
     )

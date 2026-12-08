@@ -56,10 +56,9 @@ def lmx_to_musicxml(lmx: str, errout: TextIO | None = None) -> str:
         # Deliberately broad. The decoder reports most confusion by writing to
         # `errout` and carrying on, but not all of it: some malformed input
         # reaches code that assumes well-formed input and fails with whatever
-        # that code fails with. As of the pinned `lmx` commit, an LMX string
-        # with tokens before its first `measure` raises `AttributeError` from
-        # inside the decoder's own error-reporting path — an exception that
-        # says nothing about the real problem to whoever has to read it.
+        # that code fails with. The pinned `lmx` commit has no known input
+        # that does this — earlier ones raised `AttributeError` for tokens
+        # before the first `measure` — but nothing makes that a promise.
         raise LmxDecodingError(
             f"Could not decode the predicted LMX into MusicXML: {exception}. "
             f"The LMX was: {lmx[:200]!r}"

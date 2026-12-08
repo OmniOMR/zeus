@@ -9,7 +9,14 @@ This file records the package version. A trained model carries its own version, 
 
 ## Unreleased
 
-Nothing yet.
+### Fixed
+
+- **The `lmx` dependency is pinned to a newer commit of its `v2-development` branch, with stability fixes to the LMX decoder.** Malformed predictions that used to make `lmx_to_musicxml` raise `LmxDecodingError` now decode, with the offending tokens reported and skipped: tokens before the first `measure` are dropped, a `backup` that would rewind past the start of its measure is shortened to land on it, and a `forward` or `backup` of zero duration is left out rather than written as invalid MusicXML. `LmxDecodingError` stays, for whatever the decoder still cannot handle. Also from the update, unused by Zeus: fixes to grandstaff zipping and unzipping, and optional pretty-printing when serializing MusicXML.
+
+
+### Notes
+
+- **Upgrading an existing environment may keep the old `lmx`.** Both `lmx` commits call themselves `2.0.0a1`, and pip decides whether to reinstall by the version string alone, so upgrading Zeus in place can leave the previous decoder installed without saying so. Check with `pip freeze | grep linearized-musicxml`, and if it still names `87fca1c`, run `pip install --force-reinstall --no-deps 'linearized-musicxml @ git+https://github.com/OMR-Research/lmx.git@966eeef0da5a7bfde6c7f6fbd1911e86aca4e64e'`. A fresh environment is not affected.
 
 
 ## 1.1.0 — 2026-10-29
